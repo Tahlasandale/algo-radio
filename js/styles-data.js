@@ -234,29 +234,29 @@ function runAll(seed,want){const G=makeGenome(seed,want),r=rngFrom(seed*31+7),ct
 // ---- arrangement: 72 bars, one entry per bar. Each style family has its own section plan. ----
 function makePlan(G){const all=IDS.slice(),noLead=all.filter(x=>x!=='lead'),late=G.lateLead;
   const secs=G.plan==='techno'?[
-    {n:'Intro',len:8,on:['kick','hat'],add:{4:['perc']}},
-    {n:'Groove',len:16,on:['kick','hat','perc','clap','ohat','bass'],add:{8:['arp']}},
-    {n:'Peak A',len:16,on:noLead,add:{8:['lead']},drop:true},
+    {n:'Intro',len:4,on:['kick','hat'],add:{2:['perc']}},
+    {n:'Groove',len:8,on:['kick','hat','perc','clap','ohat','bass'],add:{4:['arp']}},
+    {n:'Peak A',len:8,on:noLead,add:{4:['lead']},drop:true},
     {n:'Break',len:4,on:['pad','chords','arp'],lp:[1200,6000]},
     {n:'Build',len:4,on:['pad','chords','arp','perc','hat','lead'],build:true,lp:[6000,18000],hp:[30,400]},
-    {n:'Peak B',len:16,on:all,big:true,drop:true},
-    {n:'Outro',len:8,on:['kick','hat','perc','bass'],cut:{4:['bass']}}]
+    {n:'Peak B',len:8,on:all,big:true,drop:true},
+    {n:'Outro',len:4,on:['kick','hat','perc','bass'],cut:{2:['bass']}}]
   :G.plan==='trance'?[
-    {n:'Intro',len:8,on:['kick','hat'],add:{4:['bass','ohat']}},
+    {n:'Intro',len:4,on:['kick','hat'],add:{2:['bass','ohat']}},
     {n:'Groove',len:8,on:['kick','hat','ohat','clap','bass','perc','arp']},
     {n:'Drop A',len:8,on:all,drop:true},
-    {n:'Break',len:16,on:['pad'],add:{4:['chords'],8:['lead','arp']},lp:[700,4500]},
-    {n:'Build',len:8,on:['pad','chords','lead','arp','hat'],build:true,lp:[4500,18000],hp:[30,500]},
-    {n:'Drop B',len:16,on:all,big:true,drop:true},
-    {n:'Outro',len:8,on:['kick','hat','ohat','bass','pad'],cut:{4:['bass','ohat']}}]
+    {n:'Break',len:8,on:['pad'],add:{2:['chords'],4:['lead','arp']},lp:[700,4500]},
+    {n:'Build',len:4,on:['pad','chords','lead','arp','hat'],build:true,lp:[4500,18000],hp:[30,500]},
+    {n:'Drop B',len:8,on:all,big:true,drop:true},
+    {n:'Outro',len:4,on:['kick','hat','ohat','bass','pad'],cut:{2:['bass','ohat']}}]
   :[
-    {n:'Intro',len:8,on:['kick','hat'],add:{4:['perc']}},
+    {n:'Intro',len:4,on:['kick','hat'],add:{2:['perc']}},
     {n:'Groove',len:8,on:['kick','hat','perc','clap','ohat','bass'],add:{4:['arp']}},
-    {n:'Drop A',len:16,on:late?noLead:all,add:late?{8:['lead']}:{},drop:true},
-    {n:'Break',len:8,on:['pad','chords','lead'],add:{4:['perc','arp']},lp:[900,5000]},
-    {n:'Build',len:8,on:['pad','chords','lead','arp','perc','hat'],build:true,lp:[5000,18000],hp:[30,450]},
-    {n:'Drop B',len:16,on:all,big:true,drop:true},
-    {n:'Outro',len:8,on:['kick','hat','perc','clap','bass','pad'],cut:{4:['clap','bass','pad']}}];
+    {n:'Drop A',len:8,on:late?noLead:all,add:late?{4:['lead']}:{},drop:true},
+    {n:'Break',len:4,on:['pad','chords','lead'],add:{2:['perc','arp']},lp:[900,5000]},
+    {n:'Build',len:4,on:['pad','chords','lead','arp','perc','hat'],build:true,lp:[5000,18000],hp:[30,450]},
+    {n:'Drop B',len:8,on:all,big:true,drop:true},
+    {n:'Outro',len:4,on:['kick','hat','perc','clap','bass','pad'],cut:{2:['clap','bass','pad']}}];
   const plan=[];
   secs.forEach((sc,si)=>{const on={};sc.on.forEach(x=>{on[x]=1});const f=(a,k)=>a[0]*Math.pow(a[1]/a[0],k/sc.len);
     for(let i=0;i<sc.len;i++){if(sc.add&&sc.add[i])sc.add[i].forEach(x=>{on[x]=1});if(sc.cut&&sc.cut[i])sc.cut[i].forEach(x=>{delete on[x]});

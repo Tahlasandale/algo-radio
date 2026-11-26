@@ -70,8 +70,8 @@ const KIT={
  hat:{
   '909':{p:[['m',10000,8000,.045,1]]},
   '808':{p:[['m',7500,6500,.035,.9]]},
-  'Shaker':{p:[['n','bandpass',6500,1.5,.06,1.1,.012]]},
-  'Tight':{p:[['n','highpass',9500,.7,.022,1.2]]},
+  'Shaker':{p:[['n','bandpass',7500,1.2,.06,1.2,.012]]},
+  'Tight':{p:[['n','highpass',8500,.7,.028,1.2]]},
   'Tambourine':{p:[['m',9000,7000,.07,.6],['n','bandpass',8500,2,.05,.6,.004]]}},
  ohat:{
   '909':{p:[['m',8500,6800,.24,1]]},
@@ -150,8 +150,8 @@ const LEVEL = { kick: 1, clap: 0.58, hat: 0.26, ohat: 0.2, perc: 0.3, bass: 0.3,
 const TRIM = {
   "kick": { "808": 0.84, "909": 1.03, "House": 0.97, "Punch": 1.09, "Hard": 0.93, "Rumble": 0.93, "Trance": 1.07, "Psy": 1.19 },
   "clap": { "Clap 909": 1.25, "Clap 808": 1.49, "Snare": 0.55, "Rim": 0.83, "Snap": 1.8, "Layered": 0.72 },
-  "hat": { "808": 1.36, "909": 1.0, "Shaker": 0.57, "Tight": 0.55, "Tambourine": 1.0 },
-  "ohat": { "808": 1.11, "909": 1.13, "Sizzle": 0.55, "Ride": 0.91 },
+  "hat": { "808": 1.36, "909": 1.0, "Shaker": 0.85, "Tight": 0.85, "Tambourine": 1.0 },
+  "ohat": { "808": 1.11, "909": 1.13, "Sizzle": 0.9, "Ride": 0.91 },
   "perc": { "Congas": 0.74, "Bongos": 0.9, "Toms": 0.64, "808 kit": 1.14, "Shakers": 1.67, "Zaps": 1.56, "Woodblocks": 1.0, "Clicks": 1.8, "Tabla": 0.78 },
   "bass": { "Sub": 0.92, "Square": 0.96, "Saw": 1.0, "Acid": 0.89, "Reese": 1.0, "Organ": 1.51, "FM": 1.19, "Pluck": 1.8, "Psy": 1.8 },
   "chords": { "Piano": 1.2, "Organ": 0.55, "Rhodes": 0.55, "Supersaw": 1.0, "Dub": 0.9, "Pluck": 1.7, "Stab": 1.09 },

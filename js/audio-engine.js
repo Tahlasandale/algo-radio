@@ -14,7 +14,7 @@ function comp(th,kn,ra,at,re){const c=ac.createDynamicsCompressor();c.threshold.
 
 function initAudio(octx){
   const AC=window.AudioContext||window.webkitAudioContext;ac=octx||new AC();
-  N.pre=gain(.8);const ls=filt('lowshelf',90),hs=filt('highshelf',9000);ls.gain.value=1.5;hs.gain.value=2;
+  N.pre=gain(.8);const ls=filt('lowshelf',90),hs=filt('highshelf',8500);ls.gain.value=1.5;hs.gain.value=2.8;
   N.clip=ac.createWaveShaper();N.clip.curve=tanhCurve(1.3);N.clip.oversample='2x';
   N.an=ac.createAnalyser();N.an.fftSize=2048;N.an.smoothingTimeConstant=.8;
   chain(N.pre,filt('highpass',28,.7),ls,hs,comp(-16,10,3,.012,.2),N.clip,comp(-3,0,20,.001,.06),N.an,ac.destination);
@@ -141,13 +141,26 @@ function loud(L,R){let pk=0;for(let i=0;i<L.length;i++){const m=Math.max(Math.ab
   if(pk>.97){const g=.97/pk;for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}}}
 
 // ---- compose & render offline for subsequent tracks ----
-async function makeTrack(want){
+async function makeTrack(want, maxBars){
   const seed=((Math.random()*90000)|0)+1000;
   const keep=snap();let off,bars,barDur,oc,secs;
-  try{phase='play';const run=runAll(seed,want);G=run.G;ctx=run.ctx;ctx.pass=2;plan=makePlan(G);stepDur=60/G.bpm/4;arrBar=-1;q=[];live=EMPTY;
+  try{
+    phase='play';
+    const run=runAll(seed,want);
+    G=run.G;ctx=run.ctx;ctx.pass=2;
+    let fullPlan=makePlan(G);
+    if(maxBars&&maxBars>0&&maxBars<fullPlan.length)plan=fullPlan.slice(0,maxBars);
+    else plan=fullPlan;
+    stepDur=60/G.bpm/4;arrBar=-1;q=[];live=EMPTY;
     bars=plan.length;barDur=stepDur*16;secs=plan.map(p=>p.n);const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-    oc=new OC(2,Math.ceil(SR*(bars*barDur+TAIL)),SR);N={bus:{},tap:{}};initAudio(oc);off=snap()}finally{rest(keep)}
-  for(let b0=0;b0<bars;b0+=8){const k=snap();rest(off);try{for(let b=b0;b<Math.min(bars,b0+8);b++)for(let s=0;s<16;s++)sched(s,.02+(b*16+s)*stepDur)}finally{off=snap();rest(k)}await sleep(0)}
+    oc=new OC(2,Math.ceil(SR*(bars*barDur+TAIL)),SR);N={bus:{},tap:{}};initAudio(oc);off=snap()
+  }finally{rest(keep)}
+  for(let b0=0;b0<bars;b0+=8){
+    const k=snap();rest(off);
+    try{for(let b=b0;b<Math.min(bars,b0+8);b++)for(let s=0;s<16;s++)sched(s,.02+(b*16+s)*stepDur)}
+    finally{off=snap();rest(k)}
+    await sleep(0)
+  }
   const fam=off.G.fam||STYLES.find(s=>s.name===off.G.style)?.fam||'House';
   const info={fam,style:off.G.style,key:off.G.keyName,bpm:off.G.bpm,seed:off.G.seed},gg=off.G;
   const buf=await oc.startRendering(),L=buf.getChannelData(0),R=buf.getChannelData(1);
