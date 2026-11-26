@@ -1,5 +1,5 @@
 /**
- * Algo Radio - Styles & Genome Definitions
+ * Algo Radio - Styles & Genome Definitions (Reference Master)
  */
 const DEF={plan:'house',swing:[0,.05],modes:['natural minor'],ext:[3,4],variety:[2,3],kickX:[0,1],clapX:[0,1],hatN:[6,10],ohN:[2,4],percN:[3,6],percSync:[3,7],bassN:[5,8],bassSync:[5,9],chordN:[2,4],chordSync:[4,8],leadN:[4,8],leadSync:[3,7],padSeg:[1],arpN:[6,10],arpPer:[3,4,8],accent:['off']};
 const STYLES=[
@@ -8,17 +8,27 @@ const STYLES=[
 {fam:'House',name:'Classic house',sig:'Piano stabs, an organ bass and 909 drums, in a major key.',bpm:[122,126],swing:[.1,.18],modes:['major','Mixolydian','Dorian'],variety:[2,4],chordN:[3,5],chordSync:[5,9],leadN:[3,6],leadSync:[4,8],arpN:[4,8],
  inst:{kick:['909','House'],clap:['Clap 909','Clap 808'],hat:['909','808','Tambourine'],ohat:['909','808'],perc:['808 kit','Congas','Shakers'],bass:['Organ','FM','Sub'],chords:['Piano','Organ'],pad:['Strings','Choir'],arp:['Pluck','Bell'],lead:['Vox','Whistle','Square']}},
 {fam:'House',name:'Tech house',sig:'Busy percussion, a bouncing bass and short stabs.',bpm:[124,128],swing:[.05,.12],modes:['natural minor','Dorian','Phrygian'],variety:[1,2],clapX:[0,2],hatN:[8,12],percN:[5,7],percSync:[4,8],bassN:[6,9],chordN:[2,3],leadN:[3,6],leadSync:[4,8],accent:['off','on'],
- inst:{kick:['Punch','909'],clap:['Clap 909','Snare'],hat:['909','Tight'],ohat:['909'],perc:['Bongos','Toms','Clicks','Shakers'],bass:['FM','Square','Sub'],chords:['Stab','Dub'],pad:['Drone','Warm'],arp:['Blip','Acid'],lead:['Acid','Pluck','Square']}},
-{fam:'House',name:'Acid house',sig:'A squelchy 308 bassline that sweeps and twists.',bpm:[122,128],swing:[.06,.14],modes:['natural minor','Phrygian'],ext:[3,3],variety:[1,2],percN:[4,6],bassModes:[[6,9,'off'],[9,12,'roll']],riff:true,leadStep:.6,arpN:[4,8],
- inst:{kick:['909','808'],clap:['Clap 909','Snare'],hat:['909','808'],ohat:['909','808'],perc:['808 kit','Zaps'],bass:['Acid'],chords:['Dub','Stab'],pad:['Strings','Drone'],arp:['Acid','Pluck'],lead:['Acid','Square']}},
-{fam:'Techno',name:'Dub techno',sig:'Slow, misty, with reverberating chord echoes.',plan:'techno',bpm:[116,122],swing:[0,.04],modes:['natural minor','Dorian'],ext:[4,5],variety:[1,2],kickX:[0,0],clapX:[0,0],hatN:[4,8],ohN:[1,3],percN:[3,5],percSync:[2,5],bassN:[3,5],bassSync:[3,6],chordN:[1,3],chordSync:[4,8],leadN:[2,4],leadSync:[2,5],lateLead:true,padSeg:[1],arpN:[0,4],
- inst:{kick:['808','Rumble'],clap:['Rim','Snare'],hat:['Shaker','808'],ohat:['Sizzle','808'],perc:['Shakers','Clicks','808 kit'],bass:['Sub','Reese'],chords:['Dub'],pad:['Noise','Drone','Warm'],arp:['Pluck','Glass'],lead:['Pluck','Whistle']}},
-{fam:'Techno',name:'Peak time',sig:'Fast, driving and stripped down to kick, bass and saw stabs.',plan:'techno',bpm:[130,135],swing:[0,0],modes:['natural minor','Phrygian'],ext:[3,3],variety:[1,2],kickX:[0,0],clapX:[0,1],hatN:[8,12],ohN:[3,4],percN:[4,7],percSync:[3,7],bassN:[7,10],bassSync:[6,10],chordN:[2,4],leadN:[4,8],leadSync:[2,6],accent:['off','on'],
- inst:{kick:['Hard','Punch'],clap:['Clap 909','Snare'],hat:['909','Tight'],ohat:['909'],perc:['Toms','Clicks','Zaps'],bass:['Saw','Square','Acid'],chords:['Stab','Supersaw'],pad:['Drone','Strings'],arp:['Acid','Blip'],lead:['Saw','Square','Acid']}},
-{fam:'Techno',name:'Dark minimal',sig:'A low rumble, clicking percussion and long hypnotic loops.',plan:'techno',bpm:[124,129],swing:[0,.03],modes:['Phrygian','natural minor'],ext:[3,3],variety:[1,1],kickX:[0,0],clapX:[0,0],hatN:[6,10],ohN:[1,2],percN:[5,8],percSync:[4,8],bassN:[4,7],bassSync:[3,6],chordN:[1,2],leadN:[2,5],leadSync:[3,6],lateLead:true,arpN:[0,4],
- inst:{kick:['Rumble','808'],clap:['Rim','Snap'],hat:['Tight','808'],ohat:['808'],perc:['Clicks','Woodblocks','808 kit'],bass:['Sub','Sine'],chords:['Stab'],pad:['Drone','Noise'],arp:['Blip','Pluck'],lead:['Pluck','Square']}},
-{fam:'Trance',name:'Uplifting',sig:'Euphoric supersaw chords, a driving off-beat bass and big breakdowns.',plan:'trance',bpm:[136,140],swing:[0,0],modes:['natural minor','major'],ext:[4,5],variety:[3,4],kickX:[0,0],clapX:[0,0],hatN:[8,12],ohN:[4,4],percN:[2,4],percSync:[2,5],bassModes:[[8,8,'off'],[12,11,'roll']],root:[.65,.85],chordN:[3,5],chordSync:[4,8],leadN:[6,10],leadSync:[4,8],padSeg:[2,4],arpN:[8,14],arpPer:[3,4],
- inst:{kick:['Trance'],clap:['Clap 909','Layered'],hat:['909','Tight'],ohat:['909','Ride'],perc:['808 kit','Toms'],bass:['Saw','Reese'],chords:['Supersaw','Piano'],pad:['Strings','Choir'],arp:['Pluck','Bell'],lead:['Supersaw','Saw']}},
+ inst:{kick:['909','Punch','House'],clap:['Clap 909','Snare','Rim'],hat:['909','Shaker','Tight'],ohat:['909','Sizzle'],perc:['Toms','Congas','Zaps','Woodblocks'],bass:['Saw','Square','Pluck','FM'],chords:['Stab','Pluck','Organ'],pad:['Drone','Warm'],arp:['Blip','Pluck'],lead:['Vox','Square','Pluck']}},
+{fam:'House',name:'Acid house',sig:'A squelching 303-style bass line over 808 and 909 drums.',bpm:[120,126],swing:[.04,.12],modes:['natural minor','Phrygian'],ext:[3,3],variety:[1,2],bassN:[9,12],bassSync:[7,11],chordN:[1,3],leadN:[2,5],arpN:[4,8],
+ inst:{kick:['909','808'],clap:['Clap 909','Clap 808'],hat:['909','808'],ohat:['909','808'],perc:['808 kit','Toms'],bass:['Acid'],chords:['Organ','Stab','Piano'],pad:['Warm','Drone'],arp:['Blip','Acid'],lead:['Square','Vox','Bell']}},
+{fam:'House',name:'Progressive house',sig:'Long pads, a plucked arpeggio and a slow build.',bpm:[122,128],modes:['natural minor','Dorian','major'],ext:[4,4],variety:[3,4],kickX:[0,0],bassN:[6,10],bassSync:[6,10],leadN:[5,9],arpN:[8,14],
+ inst:{kick:['Punch','House'],clap:['Clap 909','Layered'],hat:['Tight','Shaker'],ohat:['909','Sizzle'],perc:['Shakers','Congas','Tabla'],bass:['Pluck','Saw','Sub'],chords:['Pluck','Supersaw','Rhodes'],pad:['Strings','Warm','Glass','Choir'],arp:['Pluck','Bell','Glass'],lead:['Saw','Pluck','Bell','Whistle']}},
+{fam:'Techno',name:'Minimal techno',sig:'Few sounds, small clicks and a lot of space.',plan:'techno',bpm:[124,130],swing:[0,.1],modes:['natural minor','Phrygian'],ext:[3,3],variety:[1,2],hatN:[4,8],ohN:[1,3],percN:[4,7],percSync:[4,8],bassN:[3,6],bassSync:[4,8],chordN:[1,2],chordSync:[3,7],leadN:[2,5],arpN:[3,6],
+ inst:{kick:['Punch','808'],clap:['Rim','Snap','Clap 808'],hat:['Tight','808'],ohat:['Sizzle','808'],perc:['Woodblocks','Zaps','Clicks','808 kit'],bass:['Sub','Pluck','FM'],chords:['Dub','Pluck'],pad:['Drone','Noise'],arp:['Blip','Glass'],lead:['Pluck','Bell','Square']}},
+{fam:'Techno',name:'Peak-time techno',sig:'A rumbling kick, a rolling bass and dark stabs.',plan:'techno',bpm:[130,136],swing:[0,.03],modes:['Phrygian','natural minor'],ext:[3,3],variety:[1,2],kickX:[0,2],hatN:[4,8],ohN:[4,4],bassN:[10,12],bassSync:[9,11],chordN:[1,3],chordSync:[3,7],leadN:[5,9],leadSync:[4,8],accent:['off','on'],
+ inst:{kick:['Rumble','909','Hard'],clap:['Clap 909','Snare','Layered'],hat:['909','Tight'],ohat:['909','Ride'],perc:['Toms','Zaps','Clicks'],bass:['Saw','Reese','Sub'],chords:['Stab','Dub'],pad:['Drone','Noise','Strings'],arp:['Acid','Blip'],lead:['Saw','Square','Acid','Bell']}},
+{fam:'Techno',name:'Hard techno',sig:'Very fast, with a distorted kick and rave stabs.',plan:'techno',bpm:[142,150],swing:[0,0],modes:['Phrygian','natural minor','harmonic minor'],ext:[3,3],variety:[1,2],ohN:[4,4],percN:[2,5],bassN:[10,12],bassSync:[9,11],chordN:[1,2],leadN:[3,6],arpN:[6,12],
+ inst:{kick:['Hard','Rumble'],clap:['Snare','Layered','Clap 909'],hat:['909','Tight'],ohat:['Ride','909'],perc:['Toms','Zaps'],bass:['Reese','Saw'],chords:['Stab','Supersaw'],pad:['Drone','Noise'],arp:['Acid','Blip'],lead:['Acid','Square','Saw']}},
+{fam:'Techno',name:'Dub techno',sig:'Echoing minor chords over a deep sub bass.',plan:'techno',bpm:[118,126],swing:[0,.08],modes:['natural minor','Dorian'],ext:[4,5],variety:[1,2],kickX:[0,0],hatN:[4,8],ohN:[1,3],percN:[3,5],bassN:[3,5],bassSync:[4,8],chordSync:[5,9],leadN:[2,4],arpN:[3,6],
+ inst:{kick:['House','808','Punch'],clap:['Rim','Snap'],hat:['Tight','Shaker'],ohat:['Sizzle'],perc:['Clicks','Shakers','Woodblocks'],bass:['Sub'],chords:['Dub'],pad:['Noise','Warm','Drone'],arp:['Glass','Bell'],lead:['Bell','Pluck','Whistle']}},
+{fam:'Techno',name:'Melodic techno',sig:'A long melody over plucked chords and wide pads.',plan:'techno',bpm:[122,126],swing:[0,.06],modes:['natural minor','Dorian'],ext:[4,4],variety:[3,4],percN:[3,5],percSync:[3,6],bassN:[6,10],bassSync:[6,10],chordN:[1,3],chordSync:[2,6],leadN:[8,12],
+ inst:{kick:['Punch','Rumble'],clap:['Clap 909','Layered'],hat:['Tight','Shaker','909'],ohat:['909','Sizzle'],perc:['Shakers','Toms','Tabla'],bass:['Saw','Reese','Pluck'],chords:['Pluck','Supersaw'],pad:['Strings','Choir','Glass','Warm'],arp:['Pluck','Bell','Glass','Pizzicato'],lead:['Saw','Bell','Pluck','Whistle']}},
+{fam:'Trance',name:'Classic trance',sig:'A distorted sixteenth-note riff, an off-beat bass and snare-roll builds.',plan:'trance',bpm:[136,136],swing:[0,0],ext:[3,3],variety:[2,4],kickX:[0,0],clapX:[0,0],hatN:[8,14],ohN:[4,4],percN:[2,4],percSync:[3,6],bassModes:[[4,7,'off'],[12,10.5,'roll']],chordN:[6,10],chordSync:[2,6],leadN:[14,16],leadSync:[0,3],arpN:[10,16],arpPer:[3],riff:true,pump:1,
+ inst:{kick:['Trance','909'],clap:['Clap 909','Layered'],hat:['909'],ohat:['909'],perc:['Shakers','808 kit'],bass:['Square','Saw'],chords:['Supersaw','Pluck'],pad:['Strings','Choir'],arp:['Blip','Pizzicato','Pluck'],lead:['Fuzz']}},
+{fam:'Trance',name:'Uplifting trance',sig:'Wide supersaw chords, a rolling bass and a soaring lead.',plan:'trance',bpm:[136,140],swing:[0,0],ext:[3,3],variety:[4,4],kickX:[0,0],clapX:[0,0],hatN:[8,12],ohN:[4,4],percN:[2,4],bassModes:[[12,10.5,'roll'],[4,7,'off']],chordN:[6,10],chordSync:[2,6],leadN:[3,6],leadSync:[1,5],padSeg:[1,8],arpN:[12,16],arpPer:[3,4],pump:1,
+ inst:{kick:['Trance','Punch'],clap:['Clap 909','Layered','Snare'],hat:['909','Tight'],ohat:['909'],perc:['Shakers'],bass:['Saw','Square','Pluck'],chords:['Supersaw'],pad:['Strings','Choir'],arp:['Pluck','Pizzicato','Bell'],lead:['Supersaw','Saw','Whistle']}},
+{fam:'Trance',name:'Progressive trance',sig:'A steady groove, plucked melodies and long filter sweeps.',plan:'trance',bpm:[128,134],swing:[0,.03],modes:['natural minor','Dorian'],ext:[4,4],variety:[2,4],kickX:[0,0],percN:[3,5],bassModes:[[4,7,'off'],[12,10.5,'roll']],leadN:[6,10],padSeg:[1,2],arpN:[8,14],pump:1,
+ inst:{kick:['Punch','Trance'],clap:['Clap 909','Layered'],hat:['Tight','Shaker','909'],ohat:['909','Sizzle'],perc:['Shakers','Tabla','Congas'],bass:['Pluck','Saw','Sub'],chords:['Pluck','Supersaw'],pad:['Strings','Glass','Warm'],arp:['Pluck','Glass','Bell'],lead:['Pluck','Saw','Bell']}},
 {fam:'Trance',name:'Psytrance',sig:'Very fast, with a galloping one-note bass and squelchy leads.',plan:'trance',bpm:[140,146],swing:[0,0],modes:['Phrygian','harmonic minor'],ext:[3,3],variety:[1,1],kickX:[0,0],clapX:[0,0],ohN:[4,4],bassModes:[[12,10.5,'roll']],root:[.95,1],chordN:[1,2],leadN:[10,16],leadSync:[0,4],riff:true,leadStep:.9,arpN:[8,14],arpPer:[3,4],
  inst:{kick:['Psy'],clap:['Snare','Clap 909'],hat:['Tight','909'],ohat:['909'],perc:['Zaps','Tabla','Toms'],bass:['Psy'],chords:['Stab'],pad:['Drone','Noise'],arp:['Acid','Blip','Glass'],lead:['Acid','Square']}}
 ].map(s=>Object.assign({},DEF,s));
@@ -55,28 +65,38 @@ const flipL=(p,r)=>{const q=p.slice(),m=r();
   else if(m<.85){const on=[];for(let i=0;i<16;i++)if(q[i])on.push(i);if(on.length){const i=pick(r,on),j=(i+(r()<.5?1:15))%16;if(!q[j]){q[j]=q[i];q[i]=0}else q[i]=ri(r,1,3)}else q[ri(r,0,15)]=ri(r,1,3)}
   else{for(let k=0;k<2;k++){const i=ri(r,0,15);q[i]=q[i]?0:ri(r,1,3)}}
   return q};
+// neighbours: flip one step, or move one hit to any empty step
 const binN=p=>{const out=[];for(let i=0;i<16;i++){const q=p.slice();q[i]=q[i]?0:1;out.push(q);if(p[i])for(let j=0;j<16;j++)if(!p[j]){const m=p.slice();m[i]=0;m[j]=1;out.push(m)}}return out};
 const lvlN=p=>{const out=[];for(let i=0;i<16;i++){for(let v=0;v<4;v++)if(v!==p[i]){const q=p.slice();q[i]=v;out.push(q)}if(p[i])for(const d of[1,15]){const j=(i+d)%16;if(!p[j]){const m=p.slice();m[j]=p[i];m[i]=0;out.push(m)}}}return out};
 const idxN=(p,top)=>{const out=[];for(let i=0;i<16;i++){for(let v=-1;v<=top;v++)if(v!==p[i]){const q=p.slice();q[i]=v;out.push(q)}if(p[i]>=0)for(let j=0;j<16;j++)if(p[j]<0){const m=p.slice();m[j]=p[i];m[i]=-1;out.push(m)}}return out};
+// whole-pattern proposals for the arpeggio: one cell in the run's shape, tiled across the bar, with a few rest patterns
 function arpSeeds(G){const k=G.arpPer,d=G.arpDir,out=[];
-  [1,2,3].forEach(step=>{for(let sh=0;sh<4;sh++){const p=Array(16).fill(-1);let v=0;
-    for(let i=0;i<16;i++){if(i%2===0||k===8){if(i>=sh){p[i]=v;if(d==='up')v=(v+step)%12;else if(d==='down')v=(v-step+12)%12;else if(d==='updown')v=Math.abs(6-((i*step)%12));else v=step*(i%3)}}}out.push(p)}});
+  for(let s0=0;s0<3;s0++){const cell=[];for(let j=0;j<k;j++)cell.push((d==='up'?s0+j:d==='down'?s0+k-1-j:d==='updown'?s0+(j<k/2?j:k-j):s0+(j%2?(j+3)/2:j/2))%6);
+    for(const m of[j=>true,j=>j!==k-1,j=>j%2===0,j=>j!==1,j=>j===0,j=>j<=1])out.push(Array.from({length:16},(x,i)=>m(i%k)?cell[i%k]:-1))}
   return out}
-const PADSEEDS=[[1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,0],[1,1,0,0,1,1,0,0,1,1,0,0,1,1,0,0],[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]];
+// whole-pattern proposals for the pad: one held chord of each length, and even pulses at two widths
+const PADSEEDS=(()=>{const out=[];for(let n=8;n<=16;n++)out.push(Array.from({length:16},(x,i)=>i<n?1:0));
+  for(const k of[2,4,8])for(const d of[.5,.75])out.push(Array.from({length:16},(x,i)=>(i%(16/k))<Math.max(1,Math.round(16/k*d))?1:0));return out})();
+// plural already defined in config.js
+const SYNC_WHY='Some notes land on weak steps and skip strong ones. A medium amount gives the strongest wish to move.';
 
+// ---- rules that look across layers (second pass) ----
 function velAt(id,p,s,G){const i=s%16;switch(id){
-  case 'kick':return p[i]?1:0;case 'clap':return LV[p[i]]||0;case 'hat':return LV[p[i]]||0;case 'ohat':return p[i]?1:0;
-  case 'perc':return p[i]?1:0;case 'bass':return p[i]>=0?1:0;case 'chords':return p.hit[i]?1:0;case 'pad':return p[i]?1:0;
-  case 'arp':return p[i]>=0?1:0;case 'lead':return p[s]>=0?1:0}return 0}
+  case'kick':case'ohat':return p[i]?1:0;
+  case'clap':case'hat':return LV[p[i]];
+  case'perc':return p[i]?.8:0;
+  case'bass':case'arp':return p[i]>=0?1:0;
+  case'chords':return p.hit[i]?1:0;
+  case'pad':return p[i]?.5:0;
+  default:return((p[i]>=0?1:0)+(p[i+16]>=0?1:0))/2}}
 function clash(id,p,c){const F=c.F,me=F[id];let tot=0;for(const x of me)tot+=x;if(!tot)return 0;const n=id==='lead'?32:16;let cov=0,w=0;
-  for(let s=0;s<n;s++){const v=velAt(id,p,s,c.G);if(!v)continue;let occ=0;
-    for(const other of IDS){if(other===id)continue;const vo=c.pat[other]?velAt(other,c.pat[other],s,c.G):0;if(vo)for(let b=0;b<6;b++)occ+=me[b]*F[other][b]*vo}cov+=occ*W[s%16];w+=W[s%16]}
-  return w?c01(cov/w):0}
+  for(let s=0;s<n;s++){const v=id==='lead'?(p[s]>=0?1:0):velAt(id,p,s,c.G);if(v<=0)continue;w+=v;
+    for(let b=0;b<6;b++){let o=0;for(const k of IDS){if(k===id||!c.pat[k])continue;const u=velAt(k,c.pat[k],s,c.G);if(u>0)o+=u*F[k][b]}cov+=Math.min(v*me[b],o)}}
+  return w?cov/(w*tot):0}
 function crowdShare(id,p,c){const n=id==='lead'?32:16;let hits=0,bad=0;
-  for(let s=0;s<n;s++){const v=velAt(id,p,s,c.G);if(!v)continue;hits++;let m=0;
-    for(const o of IDS)if(o!==id&&c.pat[o]&&velAt(o,c.pat[o],s,c.G))m++;if(m>=c.G.crowd)bad++}
+  for(let s=0;s<n;s++){const v=id==='lead'?p[s]>=0:velAt(id,p,s,c.G)>0;if(!v)continue;hits++;let o=0;
+    for(const k of IDS){if(k===id||k==='pad'||!c.pat[k])continue;if(velAt(k,c.pat[k],s,c.G)>0)o++}if(o>=c.G.crowd)bad++}
   return hits?bad/hits:0}
-const SYNC_WHY='Rhythm is a game of push and pull. Notes on weak sixteenths pull against the beat; notes on strong beats ground it.';
 const MIX={n:'Clear mix',w:2,two:true,src:'plomp',why:'Uses the spectrum measured from the live sound. A hit scores lower when another instrument fills the same frequency band on the same step.',f:(p,c,L)=>1-clash(L.id,p,c)};
 const CROWD={n:'Not too crowded',w:2,two:true,why:G=>'A step sounds cluttered when many instruments hit at once. This rule counts hits that land where '+G.crowd+' or more other instruments play.',f:(p,c,L)=>1-crowdShare(L.id,p,c)};
 const ANSWER={n:'Answers the chords',w:1.5,two:true,src:'butler',why:'The lead plays in the gaps between chord hits, like a call and a reply.',f:(p,c)=>{let n=0,k=0;for(let s=0;s<32;s++)if(p[s]>=0){n++;if(c.pat.chords.hit[s%16])k++}return n?1-k/n:0}};
@@ -88,40 +108,47 @@ const LAYERS=[
  rules:[
   {n:'Four on the floor',w:4,src:'butler',why:'A kick on every beat is the base of house, techno and trance.',f:p=>(p[0]+p[4]+p[8]+p[12])/4},
   {n:'Few extra kicks',w:2,why:G=>'This run allows '+plural(G.kickX,'extra kick')+' per bar. More would crowd the low end.',f:(p,c)=>near(cnt(p)-(p[0]+p[4]+p[8]+p[12]),c.G.kickX,2)},
-  {n:'Room on two and four',w:2,src:'butler',why:'Beat 2 and beat 4 belong to the clap. A kick here can clash.',f:p=>1-(has(p,4)+has(p,12))/2}],
- rules2:[MIX]},
-{id:'clap',name:'Clap',long:'clap and snare',K:6,rounds:2,minBars:2,maxBars:4,
- init:r=>randLvl(r,ri(r,2,5)),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
+  {n:'Room to ring',w:1.5,why:'No kick lands right after another kick. Each hit needs room for its low tail.',f:p=>{let k=0,n=0;for(let i=0;i<16;i++)if(p[i]){n++;if(p[(i+15)%16])k++}return n?1-k/n:0}},
+  {n:'Extras lead into a beat',w:1,why:'An extra kick sounds best just before a beat, as a pickup.',f:p=>{let e=0,g=0;for(let i=0;i<16;i++)if(p[i]&&i%4){e++;if(i%4>=2)g++}return e?g/e:1}}]},
+{id:'clap',name:'Clap',long:'clap or snare',K:6,rounds:2,minBars:2,maxBars:5,
+ init:r=>randLvl(r,ri(r,2,4)),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
  rules:[
-  {n:'Hits the backbeat',w:4,src:'butler',why:'The clap on beats 2 and 4 gives the groove its forward momentum.',f:p=>(has(p,4)+has(p,12))/2},
-  {n:'Quiet ghost notes',w:2,why:G=>'This run allows '+plural(G.clapX,'ghost clap')+' around the main hits to add swing.',f:(p,c)=>near(cnt(p)-(has(p,4)+has(p,12)),c.G.clapX,2)},
-  {n:'Backbeat is loud',w:2,why:'The main hits on 2 and 4 should be louder than any ghost notes.',f:p=>((p[4]===3?1:p[4]?0.5:0)+(p[12]===3?1:p[12]?0.5:0))/2}],
- rules2:[MIX,CROWD]},
-{id:'hat',name:'Hi-hat',long:'closed hi-hat',K:8,rounds:3,minBars:3,maxBars:6,
- init:r=>randLvl(r,ri(r,6,12)),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
+  {n:'Backbeat',w:4,src:'butler',why:'Loud hits on beats 2 and 4 answer the kick on beats 1 and 3.',f:p=>(p[4]+p[12])/6},
+  {n:'Off the downbeats',w:2,why:'Beats 1 and 3 stay clear, so the kick and the clap take turns.',f:p=>{const n=cnt(p);return n?1-(has(p,0)+has(p,8))/n:0}},
+  {n:'Ghost hits',w:1.5,why:G=>'This run wants '+plural(G.clapX,'quiet extra hit')+' per bar.',f:(p,c)=>near(cnt(p)-has(p,4)-has(p,12),c.G.clapX,2)},
+  {n:'Ghosts stay soft',w:1,src:'witek',why:'Extra hits sit on weak sixteenth notes and play softly. That adds light syncopation.',f:p=>{let e=0,g=0;for(let i=0;i<16;i++)if(p[i]&&i!==4&&i!==12){e++;g+=(i%2?.5:0)+(p[i]===1?.5:0)}return e?g/e:1}}]},
+{id:'hat',name:'Hats',long:'closed hi-hat',K:8,rounds:2,minBars:3,maxBars:6,
+ init:r=>randLvl(r,ri(r,4,9)),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
  rules:[
-  {n:'Keeps time',w:3,src:'butler',why:G=>'This run wants about '+plural(G.hatN,'hat hit')+' per bar to keep the motor running.',f:(p,c)=>near(cnt(p),c.G.hatN,4)},
-  {n:'Even spacing',w:2.5,src:'toussaint',why:'Rhythms that spread hits evenly across the bar feel steady and danceable.',f:p=>evenness(bin(p))},
-  {n:'Accent on the beat',w:2,why:G=>G.hatAccent==='off'?'This run accents off-beats for swing.':'This run accents on-beats for drive.',f:(p,c)=>{let acc=0,tot=0;for(let i=0;i<16;i++){if(p[i]===3){tot++;if(c.G.hatAccent==='off'?i%4===2:i%4===0)acc++}}return tot?acc/tot:.5}}],
+  {n:'Fills the gaps',w:3,src:'butler',why:'Hats on the off-beats sit between the kicks, so the two parts interlock.',f:p=>(has(p,2)+has(p,6)+has(p,10)+has(p,14))/4},
+  {n:'Right amount',w:2,why:G=>'This run wants about '+plural(G.hatN,'hat')+' per bar.',f:(p,c)=>near(cnt(p),c.G.hatN,5)},
+  {n:'Evenly spread',w:2,src:'toussaint',why:'Hits are spaced as evenly as the grid allows. Many traditional rhythms work this way.',f:p=>evenness(p)},
+  {n:'Repeats each half bar',w:1,src:'butler',why:'A short pattern that repeats is easy to lock onto.',f:p=>{let s=0;for(let i=0;i<8;i++)if(has(p,i)===has(p,i+8))s++;return s/8}},
+  {n:'Loud and soft',w:2,why:G=>'The loudest hats fall on the '+(G.hatAccent==='on'?'beats':'off-beats')+'. The sixteenth notes between them play softly.',f:(p,c)=>{let n=0,s=0;const on=c.G.hatAccent==='on';for(let i=0;i<16;i++)if(p[i]){n++;const ideal=i%2?1:((i%4===0)===on?3:2);s+=1-Math.abs(p[i]-ideal)/2}return n?s/n:0}}],
  rules2:[MIX,CROWD]},
 {id:'ohat',name:'Open hat',long:'open hi-hat',K:6,rounds:2,minBars:2,maxBars:4,
- init:r=>randBin(r,ri(r,2,4)),mutate:(p,r)=>flip(p,r),neigh:p=>binN(p),
+ init:r=>randBin(r,ri(r,1,4)),mutate:(p,r)=>flip(p,r),neigh:p=>binN(p),
  rules:[
-  {n:'Off the beat',w:4,src:'butler',why:'The open hat sings on the off-beat, lifting the groove between the kicks.',f:p=>(has(p,2)+has(p,6)+has(p,10)+has(p,14))/4},
-  {n:'Few hits',w:2.5,why:G=>'This run wants '+plural(G.ohN,'open hat')+' per bar. Open hats ring out, so fewer is more.',f:(p,c)=>near(cnt(p),c.G.ohN,2)},
-  {n:'Not with the kick',w:2,src:'butler',why:'Kick and open hat fight for space. The hat breathes where the kick rests.',f:(p,c)=>{let cl=0;for(let i=0;i<16;i++)if(p[i]&&c.pat.kick[i])cl++;return 1-cl/4}}],
- rules2:[MIX]},
-{id:'perc',name:'Percussion',long:'percussion (congas, bongo, toms)',K:8,rounds:2,minBars:3,maxBars:6,
- init:r=>randBin(r,ri(r,3,8)).map(x=>x?ri(r,1,3):0),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
+  {n:'On the off-beat',w:3,src:'butler',why:'The open hat rings halfway between two kicks. That is the classic house lift.',f:p=>{const n=cnt(p);return n?(p[2]+p[6]+p[10]+p[14])/n:0}},
+  {n:'Right amount',w:2,why:G=>'This run wants '+plural(G.ohN,'open hat')+' per bar.',f:(p,c)=>near(cnt(p),c.G.ohN,2)},
+  {n:'Clear of kick and clap',w:2,why:'It never lands on a kick or a clap, so each hit stays clear.',f:(p,c)=>{let n=0,k=0;for(let i=0;i<16;i++)if(p[i]){n++;if(c.pat.kick[i]||c.pat.clap[i])k++}return n?1-k/n:0}}]},
+{id:'perc',name:'Perc',long:'percussion kit',pitch:true,K:8,rounds:2,minBars:3,maxBars:6,
+ init:r=>randLvl(r,ri(r,2,7)),mutate:(p,r)=>flipL(p,r),neigh:p=>lvlN(p),
  rules:[
-  {n:'Syncopated',w:3,src:'witek',why:SYNC_WHY,f:(p,c)=>{const b=bin(p);return cnt(b)?near(sync(b),c.G.percSync,5):0}},
-  {n:'One main drum',w:2,why:G=>'Most hits play drum #'+G.percMain+'. A lead drum keeps the pattern memorable.',f:(p,c)=>{const n=cnt(p);return n?near(p.filter(x=>x===c.G.percMain).length/n,c.G.percShare,.3):0}},
-  {n:'Conversational',w:2,src:'toussaint',why:'Percussion answers itself across the bar. It sounds best when not clustered in one spot.',f:p=>evenness(bin(p))},
-  {n:'Right density',w:2,why:G=>'This run wants about '+plural(G.percN,'hit')+' per bar.',f:(p,c)=>near(cnt(p),c.G.percN,3)}],
+  {n:'Evenly spread',w:2,src:'toussaint',why:'Hits are spaced as evenly as the grid allows.',f:p=>evenness(p)},
+  {n:'Medium syncopation',w:2,src:'witek',why:SYNC_WHY,f:(p,c)=>cnt(p)?near(sync(p),c.G.percSync,4):0},
+  {n:'Fills empty space',w:2,src:'butler',why:'Hits go where the kick and the clap are silent.',f:(p,c)=>{let n=0,k=0;for(let i=0;i<16;i++)if(p[i]){n++;if(c.pat.kick[i]||c.pat.clap[i])k++}return n?1-k/n:0}},
+  {n:'Right amount',w:1.5,why:G=>'This run wants about '+plural(G.percN,'hit')+' per bar.',f:(p,c)=>near(cnt(p),c.G.percN,2)},
+  {n:'Uses the kit',w:1.5,why:G=>'The kit has three drums: low, middle and high. The part moves between them. About '+Math.round(G.percShare*100)+'% of the hits use the '+['low','middle','high'][G.percMain-1]+' drum.',f:(p,c)=>{let n=0,m=0;const u={};for(let i=0;i<16;i++)if(p[i]){n++;u[p[i]]=1;if(p[i]===c.G.percMain)m++}return n?.5*Math.min(1,Object.keys(u).length/Math.min(3,n))+.5*near(m/n,c.G.percShare,.6):0}}],
  rules2:[MIX,CROWD]},
-{id:'bass',name:'Bass',long:'bassline',K:8,rounds:3,minBars:3,maxBars:7,
- init:r=>randBin(r,ri(r,4,9)).map(x=>x?pick(r,[0,0,0,1,2,3]):-1),
- mutate:(p,r)=>{const q=p.slice(),m=r();if(m<.45){const i=ri(r,0,15);q[i]=q[i]>=0?-1:pick(r,[0,0,1,2])}else{const on=[];for(let i=0;i<16;i++)if(q[i]>=0)on.push(i);if(on.length)q[pick(r,on)]=pick(r,[0,1,2,3])}return q},
+{id:'bass',name:'Bass',long:'bass line',pitch:true,K:8,rounds:2,minBars:3,maxBars:7,
+ init:r=>{const p=Array(16).fill(-1),n=ri(r,3,8);for(let k=0;k<n;k++)p[ri(r,0,15)]=r()<.6?0:ri(r,1,3);return p},
+ mutate:(p,r)=>{const q=p.slice(),i=ri(r,0,15),m=r();
+  if(q[i]<0)q[i]=r()<.6?0:ri(r,1,3);
+  else if(m<.45)q[i]=-1;
+  else if(m<.75)q[i]=r()<.5?0:ri(r,1,3);
+  else{const j=(i+(r()<.5?1:15))%16;if(q[j]<0)q[j]=q[i];q[i]=-1}
+  return q},
  neigh:p=>idxN(p,3),
  rules:[
   {n:'Leaves room for the kick',w:3,src:'plomp',why:'Kick and bass share the lowest band. Low sounds that sit close in pitch blur each other, so the bass plays where the kick is silent.',f:(p,c)=>{let n=0,k=0;for(let i=0;i<16;i++)if(p[i]>=0){n++;if(c.pat.kick[i])k++}return n?1-k/n:0}},
@@ -155,22 +182,29 @@ const LAYERS=[
  rules:[
   {n:'Starts with the bar',w:2,why:'The pad begins on the first beat, so each chord change is clear.',f:p=>p[0]?1:0},
   {n:'Right shape',w:3,why:G=>G.padSeg===1?'This run holds one long chord per bar.':'This run chops the pad into '+G.padSeg+' pulses per bar. Producers call this a gate.',f:(p,c)=>{let s=0;for(let i=0;i<16;i++)if(p[i]&&(i===0||!p[i-1]))s++;return s?near(s,c.G.padSeg,2):0}},
-  {n:'Mostly sounding',w:2,why:G=>'The pad sounds for about '+Math.round((G.padSeg>=4?.5:G.padCover)*100)+'% of the bar. The rest is a breath before the next chord.',f:(p,c)=>near(cnt(p)/16,c.G.padSeg>=4?.5:c.G.padCover,.3)}],
- rules2:[MIX]},
-{id:'arp',name:'Arpeggio',long:'arpeggio',K:8,rounds:3,minBars:3,maxBars:6,
- init:(r,c)=>pick(r,arpSeeds(c.G)),
- mutate:(p,r)=>{const q=p.slice(),m=r();if(m<.5){const i=ri(r,0,15);q[i]=q[i]>=0?-1:ri(r,0,7)}else{for(let i=0;i<16;i++)if(q[i]>=0&&r()<.3)q[i]=(q[i]+pick(r,[1,2,7]))%8}return q},
- neigh:p=>idxN(p,7),
+  {n:'Mostly sounding',w:2,why:G=>'The pad sounds for about '+Math.round((G.padSeg>=4?.5:G.padCover)*100)+'% of the bar. The rest is a breath before the next chord.',f:(p,c)=>near(cnt(p)/16,c.G.padSeg>=4?.5:c.G.padCover,.4)},
+  {n:'Even pulses',w:2,src:'toussaint',why:'When the pad is chopped, the pulses start at even distances.',f:p=>{const st=p.map((x,i)=>x&&(i===0||!p[i-1])?1:0);return cnt(st)>1?evenness(st):1}}]},
+{id:'arp',name:'Arp',long:'arpeggio',pitch:true,K:8,rounds:2,minBars:3,maxBars:6,
+ init:r=>{const p=Array(16).fill(-1),n=ri(r,4,12);for(let k=0;k<n;k++)p[ri(r,0,15)]=ri(r,0,5);return p},
+ mutate:(p,r)=>{const q=p.slice(),i=ri(r,0,15);q[i]=q[i]<0||r()<.5?ri(r,0,5):-1;return q},
+ neigh:(p,c)=>idxN(p,5).concat(arpSeeds(c.G)),
  rules:[
-  {n:'Right density',w:2,why:G=>'This run wants about '+plural(G.arpN,'note')+' per bar.',f:(p,c)=>near(cnt(bin(p)),c.G.arpN,3)},
-  {n:'Flows smoothly',w:2.5,src:'huron',why:'Arpeggio lines sound best when the melody flows in one direction and changes only now and then.',f:p=>{const v=p.filter(x=>x>=0);if(v.length<3)return 0;let runs=0;for(let i=0;i<v.length-1;i++)if((v[i+1]>v[i])===(v[i]>(v[i-1]||0)))runs++;return runs/v.length}}],
- rules2:[MIX,CROWD,ROOM]},
-{id:'lead',name:'Lead',long:'lead melody',K:10,rounds:4,minBars:4,maxBars:8,
- init:r=>{const p=Array(32).fill(-1),n=ri(r,6,16);for(let k=0;k<n;k++)p[ri(r,0,31)]=ri(r,0,9);return p},
- mutate:(p,r)=>{const q=p.slice(),m=r();if(m<.5){const i=ri(r,0,31);q[i]=q[i]>=0?-1:ri(r,0,9)}else{const on=[];for(let i=0;i<32;i++)if(q[i]>=0)on.push(i);if(on.length)q[pick(r,on)]=ri(r,0,9)}return q},
- neigh:p=>idxN(p,9),
+  {n:'Right amount',w:3,why:G=>'This run wants about '+plural(G.arpN,'note')+' per bar.',f:(p,c)=>near(cnt(bin(p)),c.G.arpN,4)},
+  {n:'Follows a shape',w:2.5,why:G=>({up:'This run climbs the chord from low to high, then starts again.',down:'This run falls through the chord from high to low, then starts again.',updown:'This run moves one chord note at a time, up and then down.',free:'This run skips around the chord and never repeats a note twice in a row.'})[G.arpDir],f:(p,c)=>{const v=p.filter(x=>x>=0),d=c.G.arpDir;if(v.length<2)return 0;let ok=0;for(let i=0;i<v.length;i++){const x=v[(i+1)%v.length]-v[i];if(d==='up'?(x===1||x<=-2):d==='down'?(x===-1||x>=2):d==='updown'?Math.abs(x)===1:(x!==0&&Math.abs(x)<=3))ok++}return ok/v.length}},
+  {n:'Repeating cell',w:2,src:'butler',why:G=>'The pattern repeats every '+G.arpPer+' steps.'+(G.arpPer===3?' That cuts across the four-beat bar. It is a common device in techno and trance.':''),f:(p,c)=>{const k=c.G.arpPer;let s=0;for(let i=0;i<16-k;i++)if(p[i]===p[i+k])s++;return s/(16-k)}},
+  {n:'Uses the range',w:1,why:'The arpeggio uses at least three different chord notes.',f:p=>Math.min(1,new Set(p.filter(x=>x>=0)).size/3)}],
+ rules2:[MIX,CROWD,ROOM],rules2r:[MIX]},
+{id:'lead',name:'Lead',long:'lead melody',pitch:true,K:8,rounds:3,minBars:4,maxBars:8,
+ init:(r,c)=>{const p=Array(32).fill(-1),riff=!!(c&&c.G.riff),n=riff?ri(r,22,30):ri(r,6,14);let d=pick(r,[0,2,4,7]);for(let k=0;k<n;k++){d=Math.max(0,Math.min(9,d+(riff&&r()<.7?0:ri(r,-2,2))));p[ri(r,0,31)]=d}return p},
+ mutate:(p,r)=>{const q=p.slice(),i=ri(r,0,31),m=r();
+  if(m<.12){const j=ri(r,0,15);q[j+16]=q[j];return q}
+  if(q[i]<0){let prev=-1;for(let k=1;k<32;k++){const v=q[(i-k+32)%32];if(v>=0){prev=v;break}}q[i]=prev<0?pick(r,[0,2,4,7]):Math.max(0,Math.min(9,prev+ri(r,-2,2)))}
+  else if(m<.5)q[i]=-1;
+  else q[i]=Math.max(0,Math.min(9,q[i]+pick(r,[-2,-1,1,2])));
+  return q},
+ neigh:p=>{const out=[];for(let i=0;i<32;i++){for(let v=-1;v<10;v++)if(v!==p[i]){const q=p.slice();q[i]=v;out.push(q)}}for(let j=0;j<16;j++)if(p[j]!==p[j+16]){const a=p.slice();a[j+16]=p[j];out.push(a);const b=p.slice();b[j]=p[j+16];out.push(b)}return out},
  rules:[
-  {n:'Fits the chords',w:3,src:'krumhansl',why:'Lead notes match notes from the current chord. Clashing notes (minor seconds against the chord) are avoided because they sound rough.',f:(p,c)=>{const pr=c.pat.chords?c.pat.chords.roots:[0,0,0,0],G=c.G;let s=0,w=0;for(let b=0;b<4;b++){const pcs=chordDegs(pr[b],G).map(d=>((semi(d,G)%12)+12)%12),o=(b%2)*16;for(let i=0;i<16;i++){const v=p[o+i];if(v<0)continue;const n=G.scale[v%7];let fit=.6;if(pcs.includes(n))fit=1;else if(pcs.some(x=>(n-x+12)%12===1))fit=.1;s+=fit*W[i];w+=W[i]}}return w?s/w:0}},
+  {n:'Fits the chords',w:3,src:'plomp',why:'Notes on strong beats belong to the chord. Notes one semitone above a chord note are avoided because they sound rough.',f:(p,c)=>{const pr=c.pat.chords?c.pat.chords.roots:[0,0,0,0],G=c.G;let s=0,w=0;for(let b=0;b<4;b++){const pcs=chordDegs(pr[b],G).map(d=>((semi(d,G)%12)+12)%12),o=(b%2)*16;for(let i=0;i<16;i++){const v=p[o+i];if(v<0)continue;const n=G.scale[v%7];let fit=.6;if(pcs.includes(n))fit=1;else if(pcs.some(x=>(n-x+12)%12===1))fit=.1;s+=fit*W[i];w+=W[i]}}return w?s/w:0}},
   {n:'Small steps',w:2,src:'huron',why:G=>G.leadStep<.6?'This style drives one note in fast sixteenths. Most notes repeat the one before, and the line moves only now and then.':'Most melodies move by small steps. That makes the notes sound like one line.',f:(p,c)=>{const v=p.filter(x=>x>=0);if(v.length<2)return 0;let d=0;for(let i=0;i<v.length;i++)d+=Math.abs(v[(i+1)%v.length]-v[i]);return near(d/v.length,c.G.leadStep,c.G.riff?1.2:2.5)}},
   {n:'Question and answer',w:2.5,src:'caplin',why:'The melody lasts two bars. Bar 1 asks: it ends away from the home note. Bar 2 answers with a similar rhythm and ends on the home note.',f:p=>{let r=0,qe=-1,ae=-1;for(let i=0;i<16;i++){if((p[i]>=0)===(p[i+16]>=0))r++;if(p[i]>=0)qe=p[i];if(p[i+16]>=0)ae=p[i+16]}const qs=qe<0?0:(qe%7===0?.3:1),as=ae<0?0:(ae%7===0?1:(ae%7===2||ae%7===4)?.6:.2);return .4*near(r/16,.8,.6)+.3*qs+.3*as}},
   {n:'Right amount',w:1.5,wr:5,why:G=>'This run wants about '+plural(G.leadN,'note')+' per bar.',f:(p,c)=>near(cnt(bin(p))/2,c.G.leadN,4)},
@@ -197,6 +231,60 @@ function runAll(seed,want){const G=makeGenome(seed,want),r=rngFrom(seed*31+7),ct
   ctx.pass=2;for(const id of PASS2){const S=newSearch(IDS.indexOf(id),ctx,r);while(!S.done){stepSearch(S,ctx,r);ctx.pat[id]=S.pat}out2.push(S)}
   return{G,ctx,out,out2}}
 
+// ---- arrangement: 72 bars, one entry per bar. Each style family has its own section plan. ----
+function makePlan(G){const all=IDS.slice(),noLead=all.filter(x=>x!=='lead'),late=G.lateLead;
+  const secs=G.plan==='techno'?[
+    {n:'Intro',len:8,on:['kick','hat'],add:{4:['perc']}},
+    {n:'Groove',len:16,on:['kick','hat','perc','clap','ohat','bass'],add:{8:['arp']}},
+    {n:'Peak A',len:16,on:noLead,add:{8:['lead']},drop:true},
+    {n:'Break',len:4,on:['pad','chords','arp'],lp:[1200,6000]},
+    {n:'Build',len:4,on:['pad','chords','arp','perc','hat','lead'],build:true,lp:[6000,18000],hp:[30,400]},
+    {n:'Peak B',len:16,on:all,big:true,drop:true},
+    {n:'Outro',len:8,on:['kick','hat','perc','bass'],cut:{4:['bass']}}]
+  :G.plan==='trance'?[
+    {n:'Intro',len:8,on:['kick','hat'],add:{4:['bass','ohat']}},
+    {n:'Groove',len:8,on:['kick','hat','ohat','clap','bass','perc','arp']},
+    {n:'Drop A',len:8,on:all,drop:true},
+    {n:'Break',len:16,on:['pad'],add:{4:['chords'],8:['lead','arp']},lp:[700,4500]},
+    {n:'Build',len:8,on:['pad','chords','lead','arp','hat'],build:true,lp:[4500,18000],hp:[30,500]},
+    {n:'Drop B',len:16,on:all,big:true,drop:true},
+    {n:'Outro',len:8,on:['kick','hat','ohat','bass','pad'],cut:{4:['bass','ohat']}}]
+  :[
+    {n:'Intro',len:8,on:['kick','hat'],add:{4:['perc']}},
+    {n:'Groove',len:8,on:['kick','hat','perc','clap','ohat','bass'],add:{4:['arp']}},
+    {n:'Drop A',len:16,on:late?noLead:all,add:late?{8:['lead']}:{},drop:true},
+    {n:'Break',len:8,on:['pad','chords','lead'],add:{4:['perc','arp']},lp:[900,5000]},
+    {n:'Build',len:8,on:['pad','chords','lead','arp','perc','hat'],build:true,lp:[5000,18000],hp:[30,450]},
+    {n:'Drop B',len:16,on:all,big:true,drop:true},
+    {n:'Outro',len:8,on:['kick','hat','perc','clap','bass','pad'],cut:{4:['clap','bass','pad']}}];
+  const plan=[];
+  secs.forEach((sc,si)=>{const on={};sc.on.forEach(x=>{on[x]=1});const f=(a,k)=>a[0]*Math.pow(a[1]/a[0],k/sc.len);
+    for(let i=0;i<sc.len;i++){if(sc.add&&sc.add[i])sc.add[i].forEach(x=>{on[x]=1});if(sc.cut&&sc.cut[i])sc.cut[i].forEach(x=>{delete on[x]});
+      const e=sc.len-1-i;
+      plan.push({si,n:sc.n,i,len:sc.len,e,on:Object.assign({},on),first:i===0,drop:!!sc.drop,big:!!sc.big,build:!!sc.build,roll:!!sc.build&&e<=3,
+        fill:on.kick?((i+1)%8===0?2:(i+1)%4===0?1:0):0,
+        lp:sc.lp?[f(sc.lp,i),f(sc.lp,i+1)]:[18000,18000],hp:sc.hp?[f(sc.hp,i),f(sc.hp,i+1)]:[30,30]})}});
+  plan.forEach((b,k)=>{const nx=plan[(k+1)%plan.length];b.pre=nx.first&&nx.drop&&!b.build});
+  return plan}
+// What actually sounds in one bar: patterns plus fills, rolls and section changes. pb = null during the search.
+function renderBar(P,G,pb,cb){const on=id=>P[id]&&(!pb||pb.on[id]),fill=pb?pb.fill:0,
+    L={bi:cb%4,v:{},pd:null,bass:null,lead:null,chordHit:null,pad:null,arp:null,ride:null,oct:false,gapFrom:16,roll:!!(pb&&pb.roll),rp:pb&&pb.roll?(3-pb.e)/4:0};
+  if(on('kick')){L.v.kick=P.kick.map((x,i)=>x?(i%4===0?1:.78):0);if(fill===2){if(G.fillKind===0)for(let s=12;s<16;s++)L.v.kick[s]=0;else{L.v.kick[14]=.8;L.v.kick[15]=.9}}}
+  if(on('clap')){L.v.clap=P.clap.map(x=>LV[x]);if(fill===1&&!L.v.clap[15])L.v.clap[15]=.35;if(fill===2)for(let k=0;k<4;k++)L.v.clap[12+k]=Math.max(L.v.clap[12+k],.4+.18*k)}
+  if(L.roll){const c=Array(16).fill(0),e=pb.e;for(let s=0;s<16;s++){if(e>=2){if(s%4===0)c[s]=.45}else if(e===1){if(s%2===0)c[s]=.4+.02*s}else c[s]=.35+.05*s}L.v.clap=c}
+  if(on('hat')){L.v.hat=P.hat.map(x=>LV[x]);if(pb&&pb.big)for(let s=1;s<16;s+=2)if(!L.v.hat[s])L.v.hat[s]=.3;if(fill===1){L.v.hat[13]=Math.max(L.v.hat[13],.5);L.v.hat[15]=Math.max(L.v.hat[15],.6)}}
+  if(on('ohat')){L.v.ohat=P.ohat.map(x=>x?1:0);if(fill>=1&&!(L.v.kick&&L.v.kick[14]))L.v.ohat[14]=1}
+  if(L.v.hat&&L.v.ohat)for(let s=0;s<16;s++)if(L.v.ohat[s])L.v.hat[s]=0;
+  if(on('perc')){L.pd=P.perc.slice();L.v.perc=P.perc.map((x,i)=>x?(i%4===2?1:i%2?.6:.85):0);
+    if(fill===2&&G.fillKind===1)for(let k=0;k<4;k++){L.v.perc[12+k]=Math.max(L.v.perc[12+k],.5+.15*k);if(!L.pd[12+k])L.pd[12+k]=3-(k%3)}}
+  if(on('bass')){L.bass=P.bass.slice();if(fill>=1){if(!(L.v.kick&&L.v.kick[13]))L.bass[13]=2;if(!(L.v.kick&&L.v.kick[15]))L.bass[15]=1}}
+  if(on('chords'))L.chordHit=P.chords.hit.slice();
+  if(on('pad'))L.pad=P.pad.slice();
+  if(on('arp'))L.arp=P.arp.slice();
+  if(on('lead')){const o=(cb%2)*16;L.lead=P.lead.slice(o,o+16);L.oct=!!(pb&&pb.big)}
+  if(pb&&pb.big)L.ride=W.map((x,i)=>i%2?0:(i%4===2?.9:.6));
+  if(pb&&pb.build&&pb.e===0)L.gapFrom=12;
+  return L}
 
 
 // ---------- Lo-fi Family Styles ----------
@@ -225,31 +313,33 @@ const lo = {
   }
 ].forEach(s => STYLES.push(Object.assign({}, DEF, lo, s)));
 
+
+
 // ---------- Genre Family Metadata & Covers ----------
 const FAMILY_META = {
-  'House': {
-    icon: '🪩',
-    cover: 'assets/covers/house.jpg',
-    tagline: 'Groove, 909 beats & French touch',
-    color: '#f59e0b'
+  House: {
+    icon: "🪩",
+    cover: "assets/covers/house.jpg",
+    tagline: "Groove, 909 beats & French touch",
+    color: "#f59e0b"
   },
-  'Techno': {
-    icon: '⚡',
-    cover: 'assets/covers/techno.jpg',
-    tagline: 'Industrial, hypnotic & driving loops',
-    color: '#06b6d4'
+  Techno: {
+    icon: "⚡",
+    cover: "assets/covers/techno.jpg",
+    tagline: "Industrial, hypnotic & driving loops",
+    color: "#06b6d4"
   },
-  'Trance': {
-    icon: '🌀',
-    cover: 'assets/covers/trance.jpg',
-    tagline: 'Euphoric supersaws & psychedelic gallop',
-    color: '#a855f7'
+  Trance: {
+    icon: "🌀",
+    cover: "assets/covers/trance.jpg",
+    tagline: "Euphoric supersaws & psychedelic gallop",
+    color: "#a855f7"
   },
-  'Lo-fi': {
-    icon: '☕',
-    cover: 'assets/covers/lofi.jpg',
-    tagline: 'Dusty vinyl, warm Rhodes & cozy study vibes',
-    color: '#ec4899'
+  "Lo-fi": {
+    icon: "☕",
+    cover: "assets/covers/lofi.jpg",
+    tagline: "Dusty vinyl, warm Rhodes & cozy study vibes",
+    color: "#ec4899"
   }
 };
 

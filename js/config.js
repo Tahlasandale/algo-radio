@@ -49,95 +49,99 @@ function chordInfo(root,G){const t=semi(root+2,G)-semi(root,G),f=semi(root+4,G)-
   let q=dim?'dim':(minor?'m':'');if(n>=4)q+=sv===10?(minor?'7':'7'):(sv===11?'maj7':'7');if(n>=5)q=q.replace('7','9');
   const pc=(G.chordTonic+semi(root,G))%12;return NOTE[pc]+q}
 
+const K9=[['o','sine',3.6,1,.07,.3,1,1],['o','triangle',8,2,.028,.07,.45,1],['n','highpass',3000,.7,.012,.2]];
 const KIT={
-  kick:{
-    '808':{p:[['o','sine',150,42,.035,.45,1,1]],rev:0},
-    '909':{p:[['o','sine',180,48,.03,.35,1,1],['n','bandpass',320,1.2,.02,.35]],rev:0},
-    'House':{p:[['o','sine',165,46,.032,.38,1,1],['n','bandpass',450,1.4,.018,.25]],rev:0},
-    'Punch':{p:[['o','sine',220,52,.025,.28,1,1],['n','bandpass',800,2,.015,.4]],drv:1,rev:0},
-    'Hard':{p:[['o','sine',190,44,.035,.42,1,1],['n','bandpass',600,1.5,.025,.5]],drv:1,rev:0},
-    'Rumble':{p:[['o','sine',140,38,.045,.55,1,1]],rev:.18},
-    'Trance':{p:[['o','sine',240,54,.02,.26,1,1],['n','bandpass',1100,2,.012,.35]],drv:1,rev:0},
-    'Psy':{p:[['o','sine',260,58,.016,.2,1,1],['n','bandpass',1400,2.5,.01,.3]],drv:1,rev:0}},
-  clap:{
-    'Clap 909':{p:[['b',1200,.18,.9],['n','bandpass',1100,1.3,.18,.5]],rev:.15},
-    'Clap 808':{p:[['b',950,.15,.8],['n','bandpass',900,1.1,.15,.4]],rev:.12},
-    'Snare':{p:[['o','sine',210,140,.018,.11,.7],['n','highpass',1400,1,.15,1]],rev:.18},
-    'Rim':{p:[['o','sine',420,290,.008,.04,1],['n','bandpass',1800,2,.025,.6]],rev:.08},
-    'Snap':{p:[['n','bandpass',2400,3,.015,1],['b',2800,.05,.7]],rev:.1},
-    'Layered':{p:[['o','sine',190,130,.02,.12,.6],['b',1100,.16,.7],['n','highpass',1600,1,.18,.8]],rev:.22}},
-  hat:{
-    '808':{p:[['n','highpass',7000,.7,.045,1]],rev:0},
-    '909':{p:[['m',3800,6500,.04,1]],rev:0},
-    'Shaker':{p:[['n','bandpass',5500,1.8,.055,.8,0.015]],rev:.08},
-    'Tight':{p:[['m',4400,8000,.025,1]],rev:0},
-    'Tambourine':{p:[['n','highpass',6000,.8,.07,.9],['m',5000,7000,.06,.5]],rev:.15}},
-  ohat:{
-    '808':{p:[['n','highpass',6500,.7,.28,1]],rev:.08},
-    '909':{p:[['m',3800,6000,.32,1]],rev:.1},
-    'Sizzle':{p:[['m',3400,5500,.42,1]],rev:.18},
-    'Ride':{p:[['m',3000,5000,.55,.9],['n','highpass',8000,.6,.35,.3]],rev:.2}},
-  perc:{
-    'Congas':{p3:[[['o','sine',260,195,.015,.14,1]],[['o','sine',195,150,.018,.16,1]],[['o','sine',150,110,.02,.2,1]]],rev:.12},
-    'Bongos':{p3:[[['o','sine',480,360,.012,.1,1]],[['o','sine',360,270,.014,.12,1]],[['o','sine',270,200,.016,.14,1]]],rev:.1},
-    'Toms':{p3:[[['o','sine',220,95,.03,.22,1]],[['o','sine',165,75,.035,.26,1]],[['o','sine',125,55,.04,.32,1]]],rev:.15},
-    '808 kit':{p3:[[['o','sine',320,180,.02,.15,1]],[['o','sine',240,140,.025,.18,1]],[['o','sine',175,100,.03,.24,1]]],rev:.12},
-    'Shakers':{p3:[[['n','bandpass',6000,2,.04,.8,.01]],[['n','bandpass',5200,2,.05,.9,.012]],[['n','bandpass',4500,2,.06,1,.015]]],rev:.08},
-    'Zaps':{p3:[[['o','sawtooth',1800,120,.04,.06,1]],[['o','sawtooth',1200,90,.045,.07,1]],[['o','sawtooth',800,60,.05,.09,1]]],rev:.2},
-    'Woodblocks':{p3:[[['o','sine',850,700,.006,.03,1]],[['o','sine',680,560,.006,.035,1]],[['o','sine',520,430,.007,.04,1]]],rev:.06},
-    'Clicks':{p3:[[['n','bandpass',3500,4,.012,1]],[['n','bandpass',2500,4,.015,1]],[['n','bandpass',1800,3,.018,1]]],rev:.04},
-    'Tabla':{p3:[[['o','sine',340,240,.015,.16,1]],[['o','sine',220,130,.025,.22,1]],[['o','sine',140,70,.04,.35,1]]],rev:.14}}
-};
+ kick:{
+  '909':{p:K9},
+  '808':{p:[['o','sine',2.2,1,.05,.6,1,1],['n','highpass',2500,.7,.008,.1]]},
+  'House':{p:[['o','sine',3,1,.09,.36,1,1],['o','triangle',5,2,.03,.06,.3,1],['n','lowpass',1200,.7,.02,.12]]},
+  'Punch':{p:[['o','sine',4.5,1,.05,.24,1,1],['o','triangle',10,2,.02,.05,.5,1],['n','highpass',4000,.7,.008,.25]]},
+  'Hard':{drv:1,p:[['o','sine',5,1.05,.09,.34,1.3,1],['o','square',6,1,.05,.1,.25,1],['n','highpass',2500,.7,.015,.3]]},
+  'Rumble':{p:K9.concat([['o','sine',1,.95,.2,.26,.5,1,.12]])},
+  'Trance':{p:[['o','sine',4,1,.06,.26,1,1],['o','triangle',9,2.5,.02,.05,.5,1],['n','highpass',5000,.7,.01,.3]]},
+  'Psy':{p:[['o','sine',6,1,.035,.16,1.1,1],['n','highpass',4000,.7,.006,.2]]}},
+ clap:{
+  'Clap 909':{rev:.24,p:[['c',1500,.16,1],['n','highpass',4200,.7,.09,.35,.001,0,.02]]},
+  'Clap 808':{rev:.3,p:[['c',1100,.22,1]]},
+  'Snare':{rev:.2,p:[['o','triangle',260,185,.04,.09,.8,1],['n','highpass',1400,.7,.13,1]]},
+  'Rim':{rev:.15,p:[['o','triangle',1700,1650,.01,.03,.9],['o','square',480,470,.01,.025,.4],['n','highpass',3000,.7,.02,.3]]},
+  'Snap':{rev:.25,p:[['n','bandpass',2300,3,.05,1.4],['n','bandpass',2500,3,.06,1,.001,0,.013]]},
+  'Layered':{rev:.28,p:[['c',1500,.16,.8],['o','triangle',240,180,.04,.09,.6,1],['n','highpass',2000,.7,.11,.5]]}},
+ hat:{
+  '909':{p:[['m',10000,8000,.045,1]]},
+  '808':{p:[['m',7500,6500,.035,.9]]},
+  'Shaker':{p:[['n','bandpass',6500,1.5,.06,1.1,.012]]},
+  'Tight':{p:[['n','highpass',9500,.7,.022,1.2]]},
+  'Tambourine':{p:[['m',9000,7000,.07,.6],['n','bandpass',8500,2,.05,.6,.004]]}},
+ ohat:{
+  '909':{p:[['m',8500,6800,.24,1]]},
+  '808':{p:[['m',7000,5800,.3,.9]]},
+  'Sizzle':{p:[['n','highpass',7000,.7,.2,1,.005]]},
+  'Ride':{p:[['m',6500,4500,.3,1]]}},
+ perc:{   // three drums per kit: low, middle, high
+  'Congas':{rev:.16,p3:[[['o','sine',260,200,.03,.16,1]],[['o','sine',330,270,.03,.13,1]],[['o','sine',420,350,.02,.1,1],['n','bandpass',2500,2,.02,.25]]]},
+  'Bongos':{rev:.16,p3:[[['o','sine',400,340,.02,.09,1]],[['o','sine',520,450,.02,.08,1]],[['o','triangle',700,640,.015,.06,.8],['n','bandpass',3000,2,.015,.2]]]},
+  'Toms':{rev:.2,p3:[[['o','sine',160,90,.08,.26,1]],[['o','sine',220,130,.07,.22,1]],[['o','sine',300,190,.06,.18,1]]]},
+  '808 kit':{rev:.14,p3:[[['o','square',540,540,.01,.12,.4],['o','square',800,800,.01,.12,.4]],[['o','triangle',1700,1650,.01,.03,.9],['n','highpass',3000,.7,.02,.3]],[['o','sine',2500,2500,.01,.05,.9]]]},
+  'Shakers':{rev:.1,p3:[[['n','bandpass',5000,1.5,.07,1,.012]],[['m',9000,7000,.07,.6],['n','bandpass',8500,2,.05,.5,.004]],[['n','highpass',9000,.7,.03,1]]]},
+  'Zaps':{rev:.2,p3:[[['o','sawtooth',1800,120,.09,.1,.5]],[['o','square',2600,200,.07,.08,.4]],[['o','sine',4000,400,.05,.07,.8]]]},
+  'Woodblocks':{rev:.18,p3:[[['o','sine',800,780,.01,.045,1],['n','bandpass',1600,3,.008,.2]],[['o','sine',1050,1020,.01,.04,1],['n','bandpass',2100,3,.008,.2]],[['o','sine',1400,1350,.01,.035,1],['n','bandpass',2800,3,.008,.2]]]},
+  'Clicks':{rev:.22,p3:[[['n','bandpass',3000,6,.012,2]],[['n','bandpass',5000,6,.01,2]],[['n','highpass',8000,.7,.008,1.5]]]},
+  'Tabla':{rev:.2,p3:[[['o','sine',180,95,.12,.3,1]],[['o','sine',420,400,.02,.12,.9],['n','bandpass',1800,3,.01,.2]],[['o','sine',700,690,.01,.08,.8],['n','bandpass',3200,4,.01,.2]]]}}};
+// Synth patches. o: oscillators [wave,cents,octave,level]. f: filter [type,baseHz,envelopeMultiple,envelopeSec,Q,keyTracked].
+// a,d,s,r: attack, decay, sustain level, release (s = 0 means a pluck of length d). fm: [ratio,index,decaySec,floor].
+// fmt: vowel formants [Hz,Q,level]. air: tuned noise [multiple,Q]. w: stereo width. dly, rev: sends. drv: distortion out level.
+// vib: [Hz,cents]. sw: how far the filter opens over 8 bars. hold: the note lasts until the next one. len: share of the gap a chord fills.
 
+const SAW7=[-24,-14,-6,0,6,14,24].map(c=>['sawtooth',c,0,.36]),SAW5=[-18,-8,0,8,18].map(c=>['sawtooth',c,0,.42]),AH=[[750,7,1],[1150,8,.7],[2800,9,.3]],OH=[[450,7,1],[800,8,.6],[2830,9,.25]],EE=[[300,7,1],[2300,9,.5],[3000,9,.3]];
 const SYN={
-  bass:{
-    'Sub':{o:[['sine',0,0,1],['sine',0,12,.18]],d:.38,s:.8,r:.06,hold:1},
-    'Square':{o:[['square',0,0,.9],['triangle',0,0,.4]],f:['lowpass',350,1.2,.18,1.4],d:.35,s:.7,r:.05,hold:1,sw:1.5},
-    'Saw':{o:[['sawtooth',0,0,.8],['sawtooth',-8,0,.5]],f:['lowpass',480,2,.2,1.3],d:.34,s:.7,r:.05,hold:1,sw:2},
-    'Acid':{o:[['sawtooth',0,0,1]],f:['lowpass',320,6,.18,18],d:.26,s:.45,r:.04,hold:1,drv:.3,sw:4},
-    'Reese':{o:[['sawtooth',-11,0,.5],['sawtooth',11,0,.5],['sawtooth',-4,-12,.4]],f:['lowpass',420,1.5,.3,1.2],d:.45,s:.8,r:.08,hold:1,w:.5},
-    'Organ':{o:[['organ',0,0,.9],['sine',0,12,.3]],d:.28,s:.85,r:.04,hold:1,g:1.1},
-    'FM':{o:[['sine',0,0,1]],fm:[1,2,.15,.2],d:.3,s:.7,r:.05,hold:1},
-    'Pluck':{o:[['triangle',0,0,1],['sawtooth',0,0,.4]],f:['lowpass',600,1.8,.18,1.3],d:.22,s:0,r:.08,sw:1.2},
-    'Psy':{o:[['sawtooth',0,0,1]],f:['lowpass',260,8,.1,22],d:.14,s:.1,r:.03,hold:1,drv:.4,sw:5}},
-  chords:{
-    'Piano':{o:[['triangle',-2,0,.7],['triangle',2,0,.7],['sine',0,0,.5]],d:.9,s:.35,r:.25,hold:1,air:[4,.8],w:.3,rev:.18},
-    'Organ':{o:[['organ',-3,0,.6],['organ',3,0,.6],['organ',0,12,.35]],d:.45,s:.85,r:.08,hold:1,w:.4,rev:.2},
-    'Rhodes':{o:[['sine',0,0,.9],['sine',0,12,.35]],fm:[1,1.2,.25,.1],d:1.1,s:.4,r:.3,hold:1,vib:[4.8,6],rev:.25},
-    'Supersaw':{o:[['sawtooth',-14,0,.35],['sawtooth',-7,0,.35],['sawtooth',0,0,.35],['sawtooth',7,0,.35],['sawtooth',14,0,.35]],f:['lowpass',3200,1.1,.3,1.2],d:.7,s:.6,r:.2,hold:1,w:.8,rev:.3},
-    'Dub':{o:[['sawtooth',-8,0,.5],['sawtooth',8,0,.5],['square',0,-12,.3]],f:['lowpass',900,2.5,.18,1.4],d:.25,s:0,r:.12,dly:.35,rev:.4},
-    'Pluck':{o:[['square',0,0,.7],['sawtooth',0,12,.4]],f:['lowpass',1800,1.4,.22,1.3],d:.3,s:0,r:.15,w:.4,rev:.22},
-    'Stab':{o:[['sawtooth',-10,0,.4],['sawtooth',10,0,.4],['sawtooth',0,0,.5]],f:['lowpass',1400,2,.12,1.8],d:.18,s:.2,r:.08,hold:1,drv:.2,rev:.25}},
-  pad:{
-    'Strings':{o:[['sawtooth',-9,0,.4],['sawtooth',9,0,.4],['sawtooth',-4,12,.3],['sawtooth',4,12,.3]],f:['lowpass',2400,.8,1,1],a:.3,d:1.8,s:.85,r:.6,hold:1,w:.85,rev:.45},
-    'Warm':{o:[['triangle',-6,0,.6],['triangle',6,0,.6],['sine',0,0,.5]],f:['lowpass',1200,.7,1,1],a:.25,d:1.6,s:.8,r:.5,hold:1,w:.6,rev:.4},
-    'Choir':{o:[['sawtooth',-6,0,.35],['sawtooth',6,0,.35],['sine',0,0,.4]],fmts:[[[800,80,.8],[1200,90,.6],[2500,120,.3]],[[300,60,.9],[1900,100,.5],[2600,120,.3]],[[400,60,.9],[900,80,.6],[2700,120,.3]]],a:.35,d:1.8,s:.85,r:.6,hold:1,w:.7,rev:.5},
-    'Glass':{o:[['sine',0,0,.7],['sine',0,12,.4],['sine',0,24,.2]],fm:[2,1.4,.4,.2],a:.2,d:1.6,s:.75,r:.5,hold:1,w:.7,rev:.45},
-    'Drone':{o:[['sawtooth',-5,0,.4],['sawtooth',5,0,.4],['triangle',0,-12,.7]],f:['lowpass',500,1.8,1.2,1],a:.4,d:2,s:.9,r:.7,hold:1,low:true,rev:.4},
-    'Noise':{o:[['triangle',-4,0,.5],['triangle',4,0,.5]],f:['lowpass',900,.7,1,1],air:[3,1.2],a:.3,d:1.6,s:.8,r:.5,hold:1,rev:.5}},
-  arp:{
-    'Pluck':{o:[['triangle',0,0,.8],['square',0,0,.4]],f:['lowpass',2600,1.6,.15,1.2],d:.14,s:0,r:.06,dly:.28,rev:.2},
-    'Bell':{o:[['sine',0,0,1],['sine',0,12,.4]],fm:[2.76,1.8,.12,.1],d:.25,s:0,r:.12,dly:.3,rev:.3},
-    'Marimba':{o:[['sine',0,0,1],['triangle',0,12,.2]],f:['lowpass',1400,2,.08,1.2],d:.16,s:0,r:.06,rev:.15},
-    'Pizzicato':{o:[['sawtooth',0,0,.6],['triangle',0,0,.6]],f:['lowpass',2200,2,.09,1.3],d:.11,s:0,r:.05,dly:.22,rev:.18},
-    'Blip':{o:[['sine',0,0,1]],f:['lowpass',3400,1,.05,1.8],d:.08,s:0,r:.03,dly:.28,rev:.18},
-    'Acid':{o:[['sawtooth',0,0,1]],f:['lowpass',450,5,.12,14],d:.13,s:.3,r:.03,hold:1,drv:.25,sw:3,dly:.25},
-    'Glass':{o:[['sine',0,0,.8],['sine',0,24,.3]],fm:[3.5,1.2,.1,.1],d:.22,s:0,r:.1,dly:.32,rev:.28}},
-  lead:{
-    'Pluck':{o:[['sawtooth',-5,0,.5],['sawtooth',5,0,.5],['triangle',0,0,.5]],f:['lowpass',2200,1.4,.22,1.3],d:.3,s:0,r:.12,w:.4,dly:.32,rev:.25},
-    'Saw':{o:[['sawtooth',-7,0,.5],['sawtooth',7,0,.5],['square',0,0,.3]],f:['lowpass',1800,1.2,.26,1.2],d:.45,s:.75,r:.12,hold:1,w:.5,vib:[5.2,8],dly:.28,rev:.25},
-    'Square':{o:[['square',-5,0,.6],['square',5,0,.6]],f:['lowpass',1400,1.1,.2,1.2],d:.4,s:.7,r:.1,hold:1,w:.4,vib:[5,7],dly:.26,rev:.22},
-    'Fuzz':{o:[['sawtooth',0,0,.8],['sawtooth',0,12,.3]],f:['lowpass',1100,1.5,.18,1.3],d:.38,s:.8,r:.1,hold:1,drv:.45,sw:2,rev:.22},
-    'Supersaw':{o:[['sawtooth',-12,0,.35],['sawtooth',-5,0,.35],['sawtooth',0,0,.35],['sawtooth',5,0,.35],['sawtooth',12,0,.35]],f:['lowpass',3600,1,.28,1.2],d:.5,s:.7,r:.15,hold:1,w:.8,dly:.3,rev:.3},
-    'Bell':{o:[['sine',0,0,.9],['sine',0,12,.5]],fm:[2,1.6,.18,.15],d:.45,s:0,r:.2,dly:.35,rev:.35},
-    'Whistle':{o:[['sine',0,0,.85],['triangle',0,0,.3]],f:['lowpass',2800,.8,.3,1],air:[2,.8],d:.45,s:.85,r:.15,hold:1,vib:[5.5,12],dly:.3,rev:.3},
-    'Vox':{o:[['sawtooth',-4,0,.4],['sawtooth',4,0,.4]],fmt:[[600,80,.9],[1040,90,.6],[2250,120,.4]],d:.45,s:.8,r:.15,hold:1,vib:[5.2,10],w:.5,dly:.3,rev:.32},
-    'Marimba':{o:[['sine',0,0,1],['triangle',0,12,.25]],f:['lowpass',1600,1.8,.12,1.2],d:.22,s:0,r:.08,dly:.2,rev:.18},
-    'Acid':{o:[['square',0,0,.7]],f:['lowpass',500,6,.1,13],d:.18,s:.4,r:.03,hold:1,drv:.3,g:2.2,sw:4,dly:.25}}};
+ bass:{
+  'Sub':{o:[['sine',0,0,1],['triangle',0,0,.25]],a:.006,d:.25,s:.8,r:.03},
+  'Square':{o:[['square',0,0,.6],['sine',0,0,.6]],f:['lowpass',700,3,.14,2],d:.2,s:.7,r:.02},
+  'Saw':{o:[['sawtooth',0,0,.6],['sawtooth',9,0,.3],['sine',0,0,.6]],f:['lowpass',800,3,.14,3],d:.2,s:.7,r:.02},
+  'Acid':{o:[['sawtooth',0,0,.8]],f:['lowpass',420,6,.12,12],d:.16,s:.5,r:.02,drv:.5,g:2,sw:2.5},
+  'Reese':{o:[['sawtooth',-22,0,.5],['sawtooth',22,0,.5],['sine',0,0,.5]],f:['lowpass',520,1.5,.3,1.5],a:.01,d:.3,s:.9,r:.04},
+  'Organ':{o:[['organ',0,0,.9]],f:['lowpass',1800,1,0,.7],a:.003,d:.12,s:.75,r:.03},
+  'FM':{o:[['sine',0,0,1]],fm:[1,2.2,.18,.15],d:.3,s:.6,r:.03},
+  'Pluck':{o:[['sawtooth',0,0,.7],['square',0,-1,.3]],f:['lowpass',500,7,.07,3],d:.22,s:0},
+  'Psy':{o:[['sawtooth',0,0,.9]],f:['lowpass',380,9,.045,4],d:.1,s:0}},
+ chords:{
+  'Piano':{o:[['sawtooth',-4,0,.5],['sawtooth',4,0,.5],['square',0,1,.12]],f:['lowpass',2.2,5,.18,1,1],a:.003,d:.8,s:0,rev:.25,w:.3},
+  'Organ':{o:[['organ',0,0,1]],f:['lowpass',3000,1,0,.7],a:.003,d:.25,s:.8,r:.04,len:.45,rev:.2},
+  'Rhodes':{o:[['sine',0,0,1],['sine',6,0,.5]],fm:[1,1.6,.35,.12],a:.004,d:1.1,s:0,rev:.3,w:.4},
+  'Supersaw':{o:SAW5,f:['lowpass',2600,2.2,.12,1],a:.004,d:.3,s:0,w:.9,rev:.3,dly:.2,sw:.6},
+  'Dub':{o:[['sawtooth',-8,0,.5],['sawtooth',8,0,.5]],f:['lowpass',700,2.5,.25,5],a:.006,d:.5,s:0,dly:.75,rev:.4,sw:1.5},
+  'Pluck':{o:[['sawtooth',-6,0,.5],['sawtooth',6,0,.5]],f:['lowpass',600,6,.07,2],d:.25,s:0,dly:.3,rev:.25,w:.5},
+  'Stab':{o:[['sawtooth',-10,0,.5],['sawtooth',10,0,.5],['square',0,0,.3]],f:['lowpass',900,4,.2,2],a:.01,d:.35,s:0,rev:.3,w:.6}},
+ pad:{
+  'Strings':{o:SAW7,f:['lowpass',1500,1,0,.7],a:.25,d:.5,s:.85,r:.35,w:1,rev:.4,sw:1.2},
+  'Warm':{o:[['triangle',-7,0,.7],['sawtooth',7,0,.35],['sine',0,-1,.4]],f:['lowpass',900,1,0,.8],a:.3,d:.5,s:.9,r:.4,w:.7,rev:.35},
+  'Choir':{o:[['sawtooth',-9,0,.5],['sawtooth',9,0,.5]],fmt:[[650,6,1],[1100,7,.7],[2700,8,.3]],a:.2,d:.4,s:.9,r:.3,w:.8,rev:.45,g:1.6},
+  'Glass':{o:[['sine',0,0,.8],['sine',4,1,.3]],fm:[2,.8,.6,.4],a:.15,d:.6,s:.7,r:.5,w:.5,rev:.5,dly:.2},
+  'Drone':{low:1,o:[['sawtooth',-12,0,.5],['sawtooth',12,0,.5],['square',0,-1,.3]],f:['lowpass',320,1,0,3],a:.4,d:.5,s:.9,r:.4,sw:2,rev:.3},
+  'Noise':{o:[],air:[4,14],a:.4,d:.5,s:.9,r:.5,rev:.5,g:5}},
+ arp:{
+  'Pluck':{o:[['sawtooth',0,0,.6],['square',0,0,.3]],f:['lowpass',900,5,.06,2],d:.16,s:0,dly:.4,rev:.2},
+  'Bell':{o:[['sine',0,0,1]],fm:[3.5,2.2,.3,.05],d:.5,s:0,dly:.35,rev:.4},
+  'Marimba':{o:[['sine',0,0,1]],fm:[4,1.6,.07,0],d:.3,s:0,rev:.25,dly:.2},
+  'Pizzicato':{o:[['sawtooth',-5,0,.5],['sawtooth',5,0,.5]],f:['lowpass',1,6,.03,1,1],d:.14,s:0,rev:.35,w:.4},
+  'Blip':{o:[['square',0,0,.8]],f:['lowpass',3800,1,0,1],d:.1,s:0,dly:.35},
+  'Acid':{o:[['sawtooth',0,0,.8]],f:['lowpass',600,5,.08,12],d:.12,s:0,drv:.3,g:2.2,sw:3,dly:.2},
+  'Glass':{o:[['sine',0,1,.8]],fm:[2,1,.2,.1],d:.3,s:0,dly:.45,rev:.4}},
+ lead:{
+  'Pluck':{o:[['sawtooth',-7,0,.5],['sawtooth',7,0,.5]],f:['lowpass',900,5.8,.13,3],d:.28,s:0,dly:.38,rev:.22,w:.6},
+  'Saw':{o:[['sawtooth',-8,0,.5],['sawtooth',8,0,.5]],f:['lowpass',2400,1.8,.2,1.5],a:.01,d:.3,s:.7,r:.08,vib:[5.5,7],hold:1,dly:.3,rev:.25,w:.5},
+  'Square':{o:[['square',0,0,.5],['square',5,0,.3]],f:['lowpass',1800,2.5,.1,2],d:.2,s:.5,r:.05,hold:1,dly:.3,rev:.15},
+  'Fuzz':{o:[['sawtooth',-9,0,.5],['sawtooth',0,0,.5],['sawtooth',9,0,.5]],f:['lowpass',500,2.6,.08,7],d:.2,s:0,drv:.3,g:2.5,sw:5.2,dly:.12,rev:.14},
+  'Supersaw':{o:SAW7,f:['lowpass',3200,1.6,.2,1],a:.008,d:.4,s:.75,r:.12,hold:1,w:1,dly:.3,rev:.35},
+  'Bell':{o:[['sine',0,0,1]],fm:[3.5,2.2,.5,.05],d:.9,s:0,dly:.35,rev:.4},
+  'Whistle':{o:[['sine',0,0,1]],a:.03,d:.3,s:.85,r:.1,vib:[5,12],hold:1,dly:.3,rev:.4},
+  'Vox':{o:[['sawtooth',-6,0,.5],['sawtooth',6,0,.5]],fmts:[AH,OH,EE],a:.01,d:.18,s:.6,r:.06,hold:1,dly:.35,rev:.3},
+  'Marimba':{o:[['sine',0,0,1]],fm:[4,1.6,.07,0],d:.35,s:0,rev:.25,dly:.2},
+  'Acid':{o:[['square',0,0,.7]],f:['lowpass',500,6,.1,13],d:.18,s:.4,r:.03,hold:1,drv:.3,g:2.2,sw:4,dly:.25}}};
 const LIB=id=>KIT[id]||SYN[id];
 
 // ---- styles ----
-
 
 // ---------- Mixing Levels & Trim ----------
 const HOME = { roots: [0, 0, 0, 0], inv: [0, 0, 0, 0] };
