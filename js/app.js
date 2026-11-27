@@ -1,6 +1,8 @@
 /**
- * Algo Radio - Application State, Playback Loop & Transport
+ * Algo Radio - Application State, Playback Loop, Queue & Transport (Optimized P0+P2)
  */
+const PREFS_KEY = 'algoRadioPrefs_v2';
+
 // ---- global radio state ----
 const st = {
   on: false,
@@ -11,20 +13,67 @@ const st = {
   next: null,
   liveT: null,
   pc: null,
+  mainGain: null,
+  analyser: null,
   liveGain: null,
+  noiseGain: null,
+  noise: null,
   ltimer: null,
   ptimer: null,
   errs: 0,
   n: 0,
   t0: 0,
-  noise: null,
   nzType: 'off',
   masterVol: 0.85,
-  noiseVol: 0.15
+  noiseVol: 0.35,
+  genToken: 0,
+  wakeLock: null,
+  mutePrev: null,
+  pendingSeed: null
 };
+
+// ---- preferences & deep-link persistence ----
+function savePrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const payload = {
+      want: st.want,
+      family: typeof currentSelectedFamily !== 'undefined' ? currentSelectedFamily : 'House',
+      masterVol: st.masterVol,
+      noiseVol: st.noiseVol,
+      ambient: typeof getActiveAmbientState === 'function' ? getActiveAmbientState() : {}
+    };
+    localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function loadPrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 // ---- recording & encoding ----
 let mp3 = null, parts = [], wav = [], carry = null, encQ = Promise.resolve(), recSec = 0, recBytes = 0, useWav = false;
+
+function resetRecordingState() {
+  mp3 = null;
+  parts = [];
+  wav = [];
+  carry = null;
+  encQ = Promise.resolve();
+  recSec = 0;
+  recBytes = 0;
+  useWav = false;
+  const recElem = $('rec');
+  if (recElem) recElem.textContent = 'Live recording: 0:00 · 0 KB';
+  const endCard = $('end');
+  if (endCard) endCard.classList.add('hidden');
+}
 
 function encoder() {
   if (mp3 || useWav) return;
@@ -78,7 +127,7 @@ async function encodeTrack(T, played, natural) {
       r[i] *= i / f;
     }
   }
-  if (natural) {
+  if (natural && buf.length > n) {
     const e = Math.min(buf.length, n + Math.floor(TAIL * SR));
     if (e > n) {
       carry = { l: buf.getChannelData(0).slice(n, e), r: buf.getChannelData(1).slice(n, e) };
@@ -148,85 +197,193 @@ function schedule(T, when, fadeIn) {
   src.start(when);
 }
 
+function appendHistoryRow(c, played) {
+  const log = $('log');
+  if (!log || !c || !c.info) return;
+  const empty = $('log-empty');
+  if (empty) empty.remove();
+
+  const row = document.createElement('div');
+  row.className = 'flex items-center justify-between gap-2 py-2 text-xs border-b border-slate-900/5 dark:border-white/5 last:border-0';
+  const fam = c.info.fam || 'House';
+  const meta = FAMILY_META[fam] || FAMILY_META['House'];
+
+  const left = document.createElement('div');
+  left.className = 'flex items-center gap-2 min-w-0';
+  left.innerHTML = `
+    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background-color: ${meta.color}"></span>
+    <span class="font-medium text-slate-800 dark:text-white/90 truncate">${c.info.style}</span>
+    <span class="text-slate-500 dark:text-white/50 font-mono truncate">${c.info.key} · ${c.info.bpm} BPM · #${c.info.seed}</span>
+  `;
+
+  const right = document.createElement('div');
+  right.className = 'flex items-center gap-1.5 flex-shrink-0';
+
+  const replayBtn = document.createElement('button');
+  replayBtn.type = 'button';
+  replayBtn.className = 'px-2 py-0.5 rounded-lg bg-slate-900/5 hover:bg-slate-900/10 dark:bg-white/10 dark:hover:bg-white/20 text-[11px] font-medium text-slate-700 dark:text-white/80 cursor-pointer';
+  replayBtn.textContent = 'Replay';
+  replayBtn.onclick = () => replaySeed(c.info.style, c.info.seed);
+
+  const shareBtn = document.createElement('button');
+  shareBtn.type = 'button';
+  shareBtn.className = 'px-2 py-0.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-[11px] font-mono text-sky-600 dark:text-sky-400 cursor-pointer';
+  shareBtn.textContent = '↗';
+  shareBtn.title = 'Share seed link';
+  shareBtn.onclick = () => copyShareLink(c.info.style, c.info.seed);
+
+  const durSpan = document.createElement('span');
+  durSpan.className = 'text-slate-400 dark:text-white/40 tabular-nums font-mono pl-1';
+  durSpan.textContent = fmt(played);
+
+  right.append(replayBtn, shareBtn, durSpan);
+  row.append(left, right);
+  log.prepend(row);
+}
+
 function endTrack(c) {
   if (!c || c.done) return;
   c.done = true;
-  const p = st.pc, now = p.currentTime, played = c.cut != null ? c.cut - c.start : Math.min(c.dur, now - c.start);
+  const p = st.pc, now = p ? p.currentTime : 0;
+  const played = c.cut != null ? Math.max(0, c.cut - c.start) : Math.min(c.dur, Math.max(0, now - c.start));
   const natural = c.cut == null && played >= c.dur - 0.2;
-  
-  if (!c.live) {
+
+  if (c.live) {
+    c.played = played;
+    c.pend = true;
+    c.capEnd = c.cut != null ? c.cut : (c.start + c.dur);
+    if (p && now >= c.capEnd) finalizeLive(c);
+  } else {
     encQ = encQ.then(() => encodeTrack(c, played, natural)).catch(console.error);
   }
-  
-  // Add to played history
-  const log = $('log');
-  const empty = $('log-empty');
-  if (log) {
-    if (empty) empty.remove();
-    const row = document.createElement('div');
-    row.className = 'flex items-center justify-between py-2 text-xs border-b border-slate-900/5 dark:border-white/5 last:border-0';
-    const fam = c.info.fam || 'House';
-    const meta = FAMILY_META[fam] || FAMILY_META['House'];
-    row.innerHTML = `
-      <div class="flex items-center gap-2">
-        <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${meta.color}"></span>
-        <span class="font-medium text-slate-800 dark:text-white/90">${c.info.style}</span>
-        <span class="text-slate-500 dark:text-white/50 font-mono">${c.info.key} · ${c.info.bpm} BPM</span>
-      </div>
-      <span class="text-slate-400 dark:text-white/40 tabular-nums">${fmt(played)}</span>
-    `;
-    log.prepend(row);
+
+  appendHistoryRow(c, played);
+}
+
+function cancelQueuedNext() {
+  if (st.next) {
+    try { if (st.next.src) st.next.src.stop(); } catch (e) {}
+    try { if (st.next.gain) st.next.gain.disconnect(); } catch (e) {}
+    st.next = null;
   }
 }
 
-function pump() {
+function pump(fixedSeed) {
   if (!st.on || st.busy || st.next) return;
   st.busy = true;
+  const token = st.genToken;
+  const want = st.want;
   if (!st.cur) {
     const np = $('np');
     if (np) np.textContent = 'Tuning in…';
   }
-  
-  makeTrack(st.want).then(T => {
+
+  makeTrack(want, null, fixedSeed).then(T => {
+    if (!st.on || token !== st.genToken) return;
     st.busy = false;
     st.errs = 0;
-    if (!st.on) return;
-    const now = st.pc.currentTime, c = st.cur, free = c ? (c.cut != null ? c.cut - 0.5 : c.start + c.dur) : now + 0.15;
-    const when = Math.max(now + 0.1, free);
+    const now = st.pc.currentTime, c = st.cur;
+    const free = c ? (c.cut != null ? Math.max(now + 0.08, c.cut - 0.5) : c.start + c.dur) : now + 0.15;
+    const when = Math.max(now + 0.08, free);
     T.sk = !!(c && c.cut != null);
     schedule(T, when, T.sk);
     st.next = T;
     const nextElem = $('next');
     if (!c && nextElem) nextElem.textContent = 'Next track is ready.';
   }).catch(e => {
-    st.busy = false;
+    if (token === st.genToken) st.busy = false;
     console.error('Track generation error:', e);
-    if (++st.errs >= 3) {
+    if (st.on && ++st.errs >= 3) {
       msg('Generation failed: ' + (e && e.message || e));
       stopRadio(false);
     }
   });
 }
 
+function requestStyleChange(newWant) {
+  st.want = newWant;
+  st.genToken++;
+  st.busy = false;
+  cancelQueuedNext();
+  savePrefs();
+
+  const activeStyle = st.cur && st.cur.info ? st.cur.info.style : newWant;
+  const fam = newWant.startsWith('fam:')
+    ? newWant.slice(4)
+    : (STYLES.find(s => s.name === newWant)?.fam || currentSelectedFamily || 'House');
+
+  if (typeof updateLiveStylePills === 'function') updateLiveStylePills(fam, activeStyle);
+  if (st.on) pump();
+  showToast('Next track queued: ' + (newWant.startsWith('fam:') ? 'Auto-Mix ' + fam : newWant));
+}
+
+function replaySeed(style, seed) {
+  const s = STYLES.find(x => x.name === style);
+  if (s) currentSelectedFamily = s.fam;
+  st.want = style;
+  st.genToken++;
+  st.busy = false;
+  savePrefs();
+
+  if (!st.on) {
+    start(seed);
+    return;
+  }
+
+  cancelQueuedNext();
+  showToast('Loading ' + style + ' #' + seed + '…');
+  if (typeof updateLiveStylePills === 'function') updateLiveStylePills(currentSelectedFamily, style);
+
+  const token = st.genToken;
+  st.busy = true;
+  makeTrack(style, null, seed).then(T => {
+    if (!st.on || token !== st.genToken) return;
+    st.busy = false;
+    st.errs = 0;
+    const now = st.pc.currentTime;
+    const c = st.cur;
+    if (c && c.cut == null) {
+      const g = c.live ? st.liveGain : c.gain;
+      if (g) {
+        g.gain.cancelScheduledValues(now);
+        g.gain.setValueAtTime(g.gain.value, now);
+        g.gain.linearRampToValueAtTime(0, now + FADE);
+      }
+      if (c.live) LIVE.ended = true;
+      else try { c.src.stop(now + FADE); } catch (e) {}
+      c.cut = now + FADE;
+    }
+    T.sk = true;
+    schedule(T, now + 0.08, true);
+    st.next = T;
+  }).catch(err => {
+    if (token === st.genToken) st.busy = false;
+    console.error('Replay seed failed:', err);
+    showToast('Replay failed');
+  });
+}
+
 function announce(T) {
   const i = T.info;
   const fam = i.fam || STYLES.find(s => s.name === i.style)?.fam || 'House';
-  
+
   const np = $('np');
   if (np) np.textContent = i.style;
   const meta = $('meta');
   if (meta) meta.textContent = fam + ' · ' + i.key + ' · ' + i.bpm + ' BPM';
-  
+  const seedBadge = $('seed-badge');
+  if (seedBadge) seedBadge.textContent = '#' + i.seed;
+
   updateVinylArtwork(fam);
   updateLiveStylePills(fam, i.style);
-  
-  if ('mediaSession' in navigator) {
+
+  if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
     try {
       const art = FAMILY_META[fam] || FAMILY_META['House'];
       navigator.mediaSession.metadata = new MediaMetadata({
         title: i.style + ' (' + i.key + ')',
         artist: 'Algo Radio · ' + fam,
-        album: 'Generative Radio Live',
+        album: 'Generative Radio #' + i.seed,
         artwork: [{ src: art.cover, sizes: '600x600', type: 'image/jpeg' }]
       });
     } catch (e) {}
@@ -234,9 +391,9 @@ function announce(T) {
 }
 
 function loop() {
-  if (!st.on) return;
+  if (!st.on || !st.pc) return;
   const p = st.pc, now = p.currentTime;
-  
+
   if (st.next && now >= st.next.start) {
     endTrack(st.cur);
     st.cur = st.next;
@@ -244,10 +401,10 @@ function loop() {
     st.n++;
     announce(st.cur);
   }
-  
+
   const lt = st.liveT;
   if (lt && lt.pend && now >= lt.capEnd) finalizeLive(lt);
-  
+
   const c = st.cur;
   if (c) {
     const end = c.cut != null ? c.cut : c.start + c.dur;
@@ -259,18 +416,18 @@ function loop() {
     if (sect) sect.textContent = c.sections[Math.min(c.sections.length - 1, Math.floor(el / c.barDur))] || 'Playing';
     const time = $('time');
     if (time) time.textContent = fmt(el) + ' / ' + fmt(c.dur);
-    
+
     if (c.done && !st.next) {
       const np = $('np');
       if (np) np.textContent = 'Composing next track…';
     }
   }
-  
+
   const nextElem = $('next');
   if (nextElem) {
-    nextElem.textContent = st.next ? 'Next track is ready.' : (st.busy ? 'Composing next track…' : 'Playing live stream');
+    nextElem.textContent = st.next ? 'Next track is ready (' + st.next.info.style + ').' : (st.busy ? 'Composing next track…' : 'Playing live stream');
   }
-  
+
   if (!st.busy && !st.next && (!c || c.cut != null || !c.live || phase === 'play' || (now - c.start > 6))) {
     pump();
   }
@@ -278,19 +435,34 @@ function loop() {
 
 function skip() {
   const c = st.cur;
-  if (!c || c.cut != null) return;
+  if (!st.on || !c || c.cut != null) return;
   const p = st.pc, now = p.currentTime, g = c.live ? st.liveGain : c.gain;
-  g.gain.cancelScheduledValues(now);
-  g.gain.setValueAtTime(g.gain.value, now);
-  g.gain.linearRampToValueAtTime(0, now + FADE);
-  
-  if (c.live) LIVE.ended = true;
-  else {
-    try { c.src.stop(now + FADE); } catch (e) {}
+  if (g) {
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(g.gain.value, now);
+    g.gain.linearRampToValueAtTime(0, now + FADE);
+  }
+
+  if (c.live) {
+    LIVE.ended = true;
+    c.pend = true;
+    c.capEnd = now + FADE;
+  } else {
+    try { if (c.src) c.src.stop(now + FADE); } catch (e) {}
   }
   c.cut = now + FADE;
-  showToast('Skipping to next track…');
-  pump();
+
+  // Immediate crossfade if st.next was already pre-rendered for later
+  if (st.next && st.next.buf) {
+    const queued = st.next;
+    try { if (queued.src) queued.src.stop(); } catch (e) {}
+    try { if (queued.gain) queued.gain.disconnect(); } catch (e) {}
+    schedule(queued, now + 0.08, true);
+    showToast('Skipping to ' + queued.info.style + '…');
+  } else {
+    showToast('Skipping to next track…');
+    pump();
+  }
 }
 
 function updatePlayState(playing) {
@@ -306,59 +478,95 @@ function updatePlayState(playing) {
 }
 
 function togglePause() {
-  if (!st.on) return;
+  if (!st.on || !st.pc) return;
   if (st.paused) {
     st.pc.resume();
     st.paused = false;
     updatePlayState(true);
+    startVisualizer();
     showToast('Stream resumed');
   } else {
     st.pc.suspend();
     st.paused = true;
     updatePlayState(false);
+    stopVisualizer();
     showToast('Stream paused');
   }
 }
 
-function start() {
+function setupMediaSession() {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+  const ms = navigator.mediaSession;
+  if (typeof ms.setActionHandler !== 'function') return;
+  try {
+    ms.setActionHandler('play', () => { if (st.on && st.paused) togglePause(); else if (!st.on) start(); });
+    ms.setActionHandler('pause', () => { if (st.on && !st.paused) togglePause(); });
+    ms.setActionHandler('nexttrack', () => { if (st.on) skip(); });
+    ms.setActionHandler('stop', () => { if (st.on) stopRadio(true); });
+  } catch (e) {}
+}
+
+function start(fixedSeed) {
+  if (st.on) stopRadio(false);
+
   $('setup').setAttribute('hidden', '');
   $('live').removeAttribute('hidden');
+  msg('');
   const switchBtn = $('switch-station-btn');
   if (switchBtn) switchBtn.textContent = 'Change station ↺';
-  
+
+  resetRecordingState();
+
   const AC = window.AudioContext || window.webkitAudioContext;
   st.pc = new AC();
   st.mainGain = st.pc.createGain();
   st.mainGain.gain.value = st.masterVol;
-  st.mainGain.connect(st.pc.destination);
-  
+
+  st.analyser = st.pc.createAnalyser();
+  st.analyser.fftSize = 128;
+  st.analyser.smoothingTimeConstant = 0.82;
+  st.mainGain.connect(st.analyser);
+  st.analyser.connect(st.pc.destination);
+
   st.noiseGain = st.pc.createGain();
   st.noiseGain.gain.value = st.noiseVol;
   st.noiseGain.connect(st.pc.destination);
-  
+
   st.on = true;
   st.paused = false;
+  st.busy = false;
+  st.cur = null;
+  st.next = null;
+  st.liveT = null;
+  st.errs = 0;
   st.n = 1;
   st.t0 = Date.now();
-  
+  st.genToken++;
+
   updatePlayState(true);
-  
-  // Format initial display
+  setMasterVol(Math.round(st.masterVol * 100));
+  if (typeof setAmbientMasterVol === 'function') setAmbientMasterVol(Math.round(st.noiseVol * 100));
+
   const np = $('np');
-  if (np) np.textContent = st.want;
+  if (np) np.textContent = st.want.startsWith('fam:') ? 'Auto-Mix ' + st.want.slice(4) : st.want;
   const time = $('time');
   if (time) time.textContent = '0:00';
-  
-  setNoise(st.nzType);
+
   unlockIOS();
-  
+
   try {
-    if (navigator.wakeLock) navigator.wakeLock.request('screen');
+    if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      navigator.wakeLock.request('screen').then(wl => { st.wakeLock = wl; }).catch(() => {});
+    }
   } catch (e) {}
-  
-  // Start composition immediately
-  startLive();
-  
+
+  setupMediaSession();
+
+  const seedToUse = fixedSeed || st.pendingSeed;
+  st.pendingSeed = null;
+  startLive(seedToUse);
+  startVisualizer();
+
   clearInterval(st.ptimer);
   st.ptimer = setInterval(loop, 100);
 }
@@ -366,24 +574,49 @@ function start() {
 function stopRadio(manual) {
   if (!st.on) return;
   st.on = false;
+  st.paused = false;
+  st.genToken++;
   LIVE.on = false;
   LIVE.ended = true;
   clearInterval(st.ltimer);
   clearInterval(st.ptimer);
-  
+  stopVisualizer();
+
   updatePlayState(false);
-  
+
+  // Finalize live Track 1 & current buffer before closing context
+  if (st.liveT && !st.liveT.finalized) {
+    st.liveT.played = st.pc ? Math.max(0, st.pc.currentTime - st.liveT.start) : 0;
+    finalizeLive(st.liveT);
+  }
+  if (st.cur && !st.cur.live && !st.cur.done) {
+    endTrack(st.cur);
+  }
+  cancelQueuedNext();
+  st.cur = null;
+  st.liveT = null;
+  st.busy = false;
+
+  if (st.wakeLock) {
+    try { st.wakeLock.release(); } catch (e) {}
+    st.wakeLock = null;
+  }
+
   if (st.pc) {
     try { st.pc.close(); } catch (e) {}
     st.pc = null;
   }
-  
+  st.mainGain = null;
+  st.analyser = null;
+  st.noiseGain = null;
+
   if (manual) {
     $('setup').removeAttribute('hidden');
     $('live').setAttribute('hidden', '');
+    const switchBtn = $('switch-station-btn');
+    if (switchBtn) switchBtn.textContent = 'Change station ↺';
   }
-  
-  // Finalize recording for download
+
   if (recBytes > 0) {
     encQ.then(() => {
       let blob, ext;
@@ -411,28 +644,33 @@ function stopRadio(manual) {
   }
 }
 
+function setMasterVol(val) {
+  const num = Number(val);
+  const clamped = Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : Math.round(st.masterVol * 100);
+  const v = clamped / 100;
+  st.masterVol = v;
+  if (st.mainGain) st.mainGain.gain.value = v;
+  const slider = $('vol-slider');
+  if (slider) slider.value = String(clamped);
+  const label = $('vol-val');
+  if (label) label.textContent = Math.round(clamped) + '%';
+  savePrefs();
+}
+
+function setNoiseVol(val) {
+  if (typeof setAmbientMasterVol === 'function') setAmbientMasterVol(val);
+}
+
 // Global functions for inline HTML handlers
 window.start = start;
 window.togglePause = togglePause;
 window.skip = skip;
 window.stopRadio = stopRadio;
 window.toggleSetupView = toggleSetupView;
-
-window.setMasterVol = function(val) {
-  const v = val / 100;
-  st.masterVol = v;
-  if (st.mainGain) st.mainGain.gain.value = v;
-  const label = $('vol-val');
-  if (label) label.textContent = val + '%';
-};
-
-window.setNoiseVol = function(val) {
-  const v = val / 100;
-  st.noiseVol = v;
-  if (st.noiseGain) st.noiseGain.gain.value = v;
-  const label = $('noise-val');
-  if (label) label.textContent = val + '%';
-};
+window.requestStyleChange = requestStyleChange;
+window.replaySeed = replaySeed;
+window.setMasterVol = setMasterVol;
+window.setNoiseVol = setNoiseVol;
 
 window.addEventListener('beforeunload', e => {
   if (st.on && recBytes > 0) {
@@ -443,27 +681,92 @@ window.addEventListener('beforeunload', e => {
 
 // Keyboard controls
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (e.code === 'Space') {
-    e.preventDefault();
-    togglePause();
+    if (st.on) {
+      e.preventDefault();
+      togglePause();
+    }
   } else if (e.code === 'KeyN') {
+    if (st.on) {
+      e.preventDefault();
+      skip();
+    }
+  } else if (e.code === 'KeyM') {
     e.preventDefault();
-    skip();
+    if (st.masterVol > 0) {
+      st.mutePrev = Math.round(st.masterVol * 100);
+      window.setMasterVol(0);
+      showToast('Muted');
+    } else {
+      window.setMasterVol(st.mutePrev || 85);
+      showToast('Unmuted');
+    }
+  } else if (e.code === 'ArrowUp') {
+    e.preventDefault();
+    window.setMasterVol(Math.min(100, Math.round(st.masterVol * 100) + 5));
+  } else if (e.code === 'ArrowDown') {
+    e.preventDefault();
+    window.setMasterVol(Math.max(0, Math.round(st.masterVol * 100) - 5));
   } else if (e.code === 'Escape') {
     if (st.on) toggleSetupView();
   }
 });
 
-// Initialize UI on load
-document.addEventListener('DOMContentLoaded', () => {
-  initFamilyPills();
-  initCustomStylePicker();
-  initNoisePills();
-  
-  // Set default initial station
-  st.want = 'Classic house';
-  currentSelectedFamily = 'House';
-  renderStyleOptions('House');
-  updateVinylArtwork('House');
-});
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopVisualizer();
+    else if (st.on && !st.paused) startVisualizer();
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const prefs = loadPrefs();
+    let initialWant = 'Classic house';
+    let initialFamily = 'House';
+
+    if (prefs) {
+      if (prefs.masterVol != null) st.masterVol = prefs.masterVol;
+      if (prefs.noiseVol != null) st.noiseVol = prefs.noiseVol;
+      if (prefs.family && FAMILY_META[prefs.family]) initialFamily = prefs.family;
+      if (prefs.want) initialWant = prefs.want;
+    }
+
+    // Parse URL share params (?style=...&seed=...)
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const uStyle = params.get('style');
+      const uSeed = params.get('seed');
+      if (uStyle) {
+        const match = STYLES.find(s => s.name === uStyle);
+        if (match) {
+          initialWant = match.name;
+          initialFamily = match.fam;
+        }
+      }
+      if (uSeed && /^\d+$/.test(uSeed)) {
+        st.pendingSeed = Number(uSeed);
+      }
+    } catch (e) {}
+
+    st.want = initialWant;
+    currentSelectedFamily = initialFamily;
+
+    initFamilyPills();
+    initCustomStylePicker();
+    initNoisePills();
+    if (typeof initAmbientUI === 'function') initAmbientUI();
+
+    renderStyleOptions(currentSelectedFamily);
+    updateVinylArtwork(currentSelectedFamily);
+
+    window.setMasterVol(Math.round(st.masterVol * 100));
+    if (typeof setAmbientMasterVol === 'function') setAmbientMasterVol(Math.round(st.noiseVol * 100));
+    if (prefs && prefs.ambient && typeof restoreAmbientState === 'function') {
+      restoreAmbientState(prefs.ambient);
+    }
+
+    if (st.pendingSeed) {
+      showToast('Loaded shared seed #' + st.pendingSeed + ' (' + st.want + '). Click Tune In to play!');
+    }
+  });
+}

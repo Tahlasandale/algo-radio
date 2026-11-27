@@ -231,60 +231,7 @@ function runAll(seed,want){const G=makeGenome(seed,want),r=rngFrom(seed*31+7),ct
   ctx.pass=2;for(const id of PASS2){const S=newSearch(IDS.indexOf(id),ctx,r);while(!S.done){stepSearch(S,ctx,r);ctx.pat[id]=S.pat}out2.push(S)}
   return{G,ctx,out,out2}}
 
-// ---- arrangement: 72 bars, one entry per bar. Each style family has its own section plan. ----
-function makePlan(G){const all=IDS.slice(),noLead=all.filter(x=>x!=='lead'),late=G.lateLead;
-  const secs=G.plan==='techno'?[
-    {n:'Intro',len:4,on:['kick','hat'],add:{2:['perc']}},
-    {n:'Groove',len:8,on:['kick','hat','perc','clap','ohat','bass'],add:{4:['arp']}},
-    {n:'Peak A',len:8,on:noLead,add:{4:['lead']},drop:true},
-    {n:'Break',len:4,on:['pad','chords','arp'],lp:[1200,6000]},
-    {n:'Build',len:4,on:['pad','chords','arp','perc','hat','lead'],build:true,lp:[6000,18000],hp:[30,400]},
-    {n:'Peak B',len:8,on:all,big:true,drop:true},
-    {n:'Outro',len:4,on:['kick','hat','perc','bass'],cut:{2:['bass']}}]
-  :G.plan==='trance'?[
-    {n:'Intro',len:4,on:['kick','hat'],add:{2:['bass','ohat']}},
-    {n:'Groove',len:8,on:['kick','hat','ohat','clap','bass','perc','arp']},
-    {n:'Drop A',len:8,on:all,drop:true},
-    {n:'Break',len:8,on:['pad'],add:{2:['chords'],4:['lead','arp']},lp:[700,4500]},
-    {n:'Build',len:4,on:['pad','chords','lead','arp','hat'],build:true,lp:[4500,18000],hp:[30,500]},
-    {n:'Drop B',len:8,on:all,big:true,drop:true},
-    {n:'Outro',len:4,on:['kick','hat','ohat','bass','pad'],cut:{2:['bass','ohat']}}]
-  :[
-    {n:'Intro',len:4,on:['kick','hat'],add:{2:['perc']}},
-    {n:'Groove',len:8,on:['kick','hat','perc','clap','ohat','bass'],add:{4:['arp']}},
-    {n:'Drop A',len:8,on:late?noLead:all,add:late?{4:['lead']}:{},drop:true},
-    {n:'Break',len:4,on:['pad','chords','lead'],add:{2:['perc','arp']},lp:[900,5000]},
-    {n:'Build',len:4,on:['pad','chords','lead','arp','perc','hat'],build:true,lp:[5000,18000],hp:[30,450]},
-    {n:'Drop B',len:8,on:all,big:true,drop:true},
-    {n:'Outro',len:4,on:['kick','hat','perc','clap','bass','pad'],cut:{2:['clap','bass','pad']}}];
-  const plan=[];
-  secs.forEach((sc,si)=>{const on={};sc.on.forEach(x=>{on[x]=1});const f=(a,k)=>a[0]*Math.pow(a[1]/a[0],k/sc.len);
-    for(let i=0;i<sc.len;i++){if(sc.add&&sc.add[i])sc.add[i].forEach(x=>{on[x]=1});if(sc.cut&&sc.cut[i])sc.cut[i].forEach(x=>{delete on[x]});
-      const e=sc.len-1-i;
-      plan.push({si,n:sc.n,i,len:sc.len,e,on:Object.assign({},on),first:i===0,drop:!!sc.drop,big:!!sc.big,build:!!sc.build,roll:!!sc.build&&e<=3,
-        fill:on.kick?((i+1)%8===0?2:(i+1)%4===0?1:0):0,
-        lp:sc.lp?[f(sc.lp,i),f(sc.lp,i+1)]:[18000,18000],hp:sc.hp?[f(sc.hp,i),f(sc.hp,i+1)]:[30,30]})}});
-  plan.forEach((b,k)=>{const nx=plan[(k+1)%plan.length];b.pre=nx.first&&nx.drop&&!b.build});
-  return plan}
-// What actually sounds in one bar: patterns plus fills, rolls and section changes. pb = null during the search.
-function renderBar(P,G,pb,cb){const on=id=>P[id]&&(!pb||pb.on[id]),fill=pb?pb.fill:0,
-    L={bi:cb%4,v:{},pd:null,bass:null,lead:null,chordHit:null,pad:null,arp:null,ride:null,oct:false,gapFrom:16,roll:!!(pb&&pb.roll),rp:pb&&pb.roll?(3-pb.e)/4:0};
-  if(on('kick')){L.v.kick=P.kick.map((x,i)=>x?(i%4===0?1:.78):0);if(fill===2){if(G.fillKind===0)for(let s=12;s<16;s++)L.v.kick[s]=0;else{L.v.kick[14]=.8;L.v.kick[15]=.9}}}
-  if(on('clap')){L.v.clap=P.clap.map(x=>LV[x]);if(fill===1&&!L.v.clap[15])L.v.clap[15]=.35;if(fill===2)for(let k=0;k<4;k++)L.v.clap[12+k]=Math.max(L.v.clap[12+k],.4+.18*k)}
-  if(L.roll){const c=Array(16).fill(0),e=pb.e;for(let s=0;s<16;s++){if(e>=2){if(s%4===0)c[s]=.45}else if(e===1){if(s%2===0)c[s]=.4+.02*s}else c[s]=.35+.05*s}L.v.clap=c}
-  if(on('hat')){L.v.hat=P.hat.map(x=>LV[x]);if(pb&&pb.big)for(let s=1;s<16;s+=2)if(!L.v.hat[s])L.v.hat[s]=.3;if(fill===1){L.v.hat[13]=Math.max(L.v.hat[13],.5);L.v.hat[15]=Math.max(L.v.hat[15],.6)}}
-  if(on('ohat')){L.v.ohat=P.ohat.map(x=>x?1:0);if(fill>=1&&!(L.v.kick&&L.v.kick[14]))L.v.ohat[14]=1}
-  if(L.v.hat&&L.v.ohat)for(let s=0;s<16;s++)if(L.v.ohat[s])L.v.hat[s]=0;
-  if(on('perc')){L.pd=P.perc.slice();L.v.perc=P.perc.map((x,i)=>x?(i%4===2?1:i%2?.6:.85):0);
-    if(fill===2&&G.fillKind===1)for(let k=0;k<4;k++){L.v.perc[12+k]=Math.max(L.v.perc[12+k],.5+.15*k);if(!L.pd[12+k])L.pd[12+k]=3-(k%3)}}
-  if(on('bass')){L.bass=P.bass.slice();if(fill>=1){if(!(L.v.kick&&L.v.kick[13]))L.bass[13]=2;if(!(L.v.kick&&L.v.kick[15]))L.bass[15]=1}}
-  if(on('chords'))L.chordHit=P.chords.hit.slice();
-  if(on('pad'))L.pad=P.pad.slice();
-  if(on('arp'))L.arp=P.arp.slice();
-  if(on('lead')){const o=(cb%2)*16;L.lead=P.lead.slice(o,o+16);L.oct=!!(pb&&pb.big)}
-  if(pb&&pb.big)L.ride=W.map((x,i)=>i%2?0:(i%4===2?.9:.6));
-  if(pb&&pb.build&&pb.e===0)L.gapFrom=12;
-  return L}
+// ---- Arrangement plans (makePlan) and bar rendering (renderBar) live in js/generator.js ----
 
 
 // ---------- Lo-fi Family Styles ----------

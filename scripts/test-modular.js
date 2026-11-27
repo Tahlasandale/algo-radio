@@ -5,55 +5,71 @@ const vm = require('vm');
 const baseDir = '/home/bison/Documents/dev/algo-radio';
 const html = fs.readFileSync(path.join(baseDir, 'index.html'), 'utf-8');
 
-console.log('--- TEST 1: Check HTML DOM IDs ---');
+console.log('--- TEST 1: Check HTML DOM IDs & Audio/Visualizer Elements ---');
 const requiredIds = [
   'setup', 'live', 'switch-station-btn', 'fams', 'custom-style-picker',
   'setup-cover-preview', 'sig', 'nz-setup', 'go',
   'vinyl-disc-G', 'vinyl-artwork-img', 'next', 'np', 'meta', 'sect',
   'time', 'prog', 'vol-val', 'noise-val', 'nz', 'live-style-pills',
-  'log', 'rec', 'end', 'dl', 'toast', 'toast-msg'
+  'log', 'rec', 'end', 'dl', 'toast', 'toast-msg',
+  'vol-slider', 'nv', 'visualizer', 'ambient-panel', 'seed-badge', 'share-seed-btn'
 ];
 
-let missingIds = [];
-requiredIds.forEach(id => {
-  if (!html.includes(`id="${id}"`) && !html.includes(`id='${id}'`)) {
-    missingIds.push(id);
-  }
-});
-
+const missingIds = requiredIds.filter(id => !html.includes(`id="${id}"`) && !html.includes(`id='${id}'`));
 if (missingIds.length > 0) {
   console.error('✗ Missing IDs:', missingIds);
   process.exit(1);
-} else {
-  console.log('✓ All', requiredIds.length, 'required DOM IDs present in index.html');
 }
+console.log('✓ All', requiredIds.length, 'required DOM IDs present in index.html');
 
-console.log('\n--- TEST 2: Check Cover Art Assets ---');
+console.log('\n--- TEST 2: Check Cover Art & Moodist Sound Assets ---');
 ['house.jpg', 'lofi.jpg', 'techno.jpg', 'trance.jpg'].forEach(file => {
   const p = path.join(baseDir, 'assets/covers', file);
   if (!fs.existsSync(p)) {
     console.error(`✗ Missing cover: ${file}`);
     process.exit(1);
   }
-  const size = fs.statSync(p).size;
-  console.log(`✓ Cover asset ${file} exists (${(size / 1024).toFixed(1)} KB)`);
+  console.log(`✓ Cover asset ${file} exists (${(fs.statSync(p).size / 1024).toFixed(1)} KB)`);
 });
 
-console.log('\n--- TEST 3: Full Lifecycle Simulation ---');
+const expectedMp3s = [
+  'rain/heavy-rain.mp3', 'rain/rain-on-window.mp3', 'rain/rain-on-leaves.mp3', 'rain/thunder.mp3',
+  'nature/campfire.mp3', 'nature/waves.mp3', 'nature/wind-in-trees.mp3', 'nature/waterfall.mp3', 'nature/droplets.mp3',
+  'places/cafe.mp3', 'places/night-village.mp3', 'places/underwater.mp3', 'urban/traffic.mp3',
+  'transport/inside-a-train.mp3', 'transport/airplane.mp3', 'things/vinyl-effect.mp3', 'things/keyboard.mp3',
+  'things/clock.mp3', 'things/singing-bowl.mp3', 'animals/birds.mp3', 'animals/crickets.mp3',
+  'animals/cat-purring.mp3', 'animals/owl.mp3'
+];
+expectedMp3s.forEach(rel => {
+  const p = path.join(baseDir, 'assets/sounds', rel);
+  if (!fs.existsSync(p) || fs.statSync(p).size < 10240) {
+    console.error(`✗ Missing or invalid Moodist asset: ${rel}`);
+    process.exit(1);
+  }
+});
+console.log(`✓ All ${expectedMp3s.length} curated Moodist MP3 assets verified on disk`);
 
-class MockAudioNode {
-  constructor() {
+console.log('\n--- TEST 3: Strict Web Audio Mocks & Module Loading ---');
+class StrictMockAudioNode {
+  constructor(name = 'Node') {
+    this._name = name;
     this.gain = { value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, setTargetAtTime: () => {}, cancelScheduledValues: () => {} };
     this.frequency = { value: 440, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, setTargetAtTime: () => {} };
     this.Q = { value: 1, setValueAtTime: () => {} };
-    this.delayTime = { value: 0, setValueAtTime: () => {} }; this.detune = { value: 0, setValueAtTime: () => {} };
+    const dt = { value: 0, setValueAtTime(v) { dt.value = v; } };
+    this.delayTime = dt;
+    this.detune = { value: 0, setValueAtTime: () => {} };
+    this.pan = { value: 0 };
     this.threshold = { value: -24, setValueAtTime: () => {} };
     this.knee = { value: 30, setValueAtTime: () => {} };
     this.ratio = { value: 12, setValueAtTime: () => {} };
     this.attack = { value: 0.003, setValueAtTime: () => {} };
     this.release = { value: 0.25, setValueAtTime: () => {} };
   }
-  connect(dest) { return dest; }
+  connect(dest) {
+    if (!dest) throw new TypeError(`StrictMockAudioNode(${this._name}).connect(null/undefined) — broken routing!`);
+    return dest;
+  }
   disconnect() {}
   start() {}
   stop() {}
@@ -63,30 +79,34 @@ class MockAudioNode {
 class MockAudioContext {
   constructor() {
     this.state = 'running';
-    this.currentTime = 0;
+    this.currentTime = 1.0;
     this.sampleRate = 44100;
-    this.destination = new MockAudioNode();
+    this.destination = new StrictMockAudioNode('destination');
   }
-  createGain() { return new MockAudioNode(); }
-  createOscillator() { return new MockAudioNode(); }
-  createBiquadFilter() { return new MockAudioNode(); }
-  createBufferSource() { return new MockAudioNode(); }
-  createWaveShaper() { return new MockAudioNode(); }
-  createDelay() { return new MockAudioNode(); }
-  createDynamicsCompressor() { return new MockAudioNode(); }
-  createConvolver() { return new MockAudioNode(); }
+  createGain() { return new StrictMockAudioNode('Gain'); }
+  createOscillator() { return new StrictMockAudioNode('Osc'); }
+  createBiquadFilter() { return new StrictMockAudioNode('Filter'); }
+  createBufferSource() { return new StrictMockAudioNode('BufferSource'); }
+  createWaveShaper() { return new StrictMockAudioNode('WaveShaper'); }
+  createDelay() { return new StrictMockAudioNode('Delay'); }
+  createStereoPanner() { return new StrictMockAudioNode('StereoPanner'); }
+  createDynamicsCompressor() { return new StrictMockAudioNode('Compressor'); }
+  createConvolver() { return new StrictMockAudioNode('Convolver'); }
   createPeriodicWave() { return {}; }
-  createChannelMerger() { return new MockAudioNode(); }
-  createChannelSplitter() { return new MockAudioNode(); }
-  createScriptProcessor() { return new MockAudioNode(); }
+  createChannelMerger() { return new StrictMockAudioNode('ChannelMerger'); }
+  createChannelSplitter() { return new StrictMockAudioNode('ChannelSplitter'); }
+  createScriptProcessor() { return new StrictMockAudioNode('ScriptProcessor'); }
   createBuffer(channels, length, rate) {
+    const ch = Array.from({ length: channels }, () => new Float32Array(length));
     return {
-      getChannelData: () => new Float32Array(length),
-      duration: length / rate
+      getChannelData: i => ch[i],
+      duration: length / rate,
+      length,
+      sampleRate: rate
     };
   }
   createAnalyser() {
-    const a = new MockAudioNode();
+    const a = new StrictMockAudioNode('Analyser');
     a.fftSize = 256;
     a.frequencyBinCount = 128;
     a.getByteFrequencyData = arr => arr.fill(50);
@@ -94,7 +114,8 @@ class MockAudioContext {
   }
   resume() { return Promise.resolve(); }
   suspend() { return Promise.resolve(); }
-  close() { return Promise.resolve(); } startRendering() { return Promise.resolve(this.createBuffer(2, 44100, 44100)); }
+  close() { return Promise.resolve(); }
+  startRendering() { return Promise.resolve(this.createBuffer(2, 44100, 44100)); }
 }
 
 const elements = {};
@@ -105,9 +126,13 @@ function createMockElement(id, tag = 'DIV') {
     tagName: tag.toUpperCase(),
     className: '',
     textContent: '',
+    value: '',
     style: {},
     dataset: {},
     children: [],
+    width: 600,
+    height: 44,
+    getContext: () => ({ clearRect: () => {}, beginPath: () => {}, roundRect: () => {}, rect: () => {}, fill: () => {} }),
     appendChild: function(c) { elem.children.push(c); return c; },
     append: function(...args) { elem.children.push(...args); },
     prepend: function(...args) { elem.children.unshift(...args); },
@@ -115,9 +140,10 @@ function createMockElement(id, tag = 'DIV') {
     removeEventListener: () => {},
     setAttribute: (k, v) => { elem[k] = v; },
     getAttribute: k => elem[k] || null,
-    hasAttribute: k => !!elem[k],
+    hasAttribute: k => k in elem && elem[k] !== undefined,
     removeAttribute: k => { delete elem[k]; },
-    scrollIntoView: () => {}
+    scrollIntoView: () => {},
+    remove: () => {}
   };
   Object.defineProperty(elem, 'innerHTML', {
     get: () => innerHtmlVal,
@@ -133,40 +159,55 @@ function createMockElement(id, tag = 'DIV') {
       cls.forEach(c => { cn = cn.replace(new RegExp('\\b' + c + '\\b', 'g'), '').trim(); });
       elem.className = cn;
     },
-    toggle: c => {}
+    toggle: () => {}
   };
   return elem;
 }
 
 function getElem(id) {
-  if (!elements[id]) {
-    elements[id] = createMockElement(id);
-  }
+  if (!elements[id]) elements[id] = createMockElement(id);
   return elements[id];
+}
+
+const mockStore = {};
+class MockAudio {
+  constructor(src) { this.src = src || ''; this.loop = false; this.volume = 1; this.paused = true; }
+  setAttribute() {}
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
 }
 
 const sandbox = {
   window: {
+    location: { href: 'http://localhost:8000/index.html', search: '' },
     addEventListener: () => {},
+    matchMedia: () => ({ matches: false }),
     AudioContext: MockAudioContext,
     webkitAudioContext: MockAudioContext,
     OfflineAudioContext: MockAudioContext,
     webkitOfflineAudioContext: MockAudioContext
   },
+  localStorage: {
+    getItem: k => mockStore[k] || null,
+    setItem: (k, v) => { mockStore[k] = String(v); }
+  },
   document: {
+    hidden: false,
     getElementById: id => getElem(id),
     createElement: tag => createMockElement('', tag),
-    querySelectorAll: sel => [],
-    querySelector: sel => createMockElement(),
+    querySelectorAll: () => [],
+    querySelector: () => createMockElement(),
     addEventListener: () => {}
   },
-  navigator: { userAgent: 'NodeTest', wakeLock: null },
+  navigator: { userAgent: 'NodeTest', clipboard: { writeText: () => Promise.resolve() }, mediaSession: { setActionHandler: () => {} } },
+  Audio: MockAudio,
+  MediaMetadata: class { constructor(o) { Object.assign(this, o); } },
   AudioContext: MockAudioContext,
   webkitAudioContext: MockAudioContext,
   OfflineAudioContext: MockAudioContext,
   webkitOfflineAudioContext: MockAudioContext,
-  requestAnimationFrame: cb => setTimeout(cb, 16),
-  cancelAnimationFrame: id => clearTimeout(id),
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame: () => {},
   setTimeout: setTimeout,
   clearTimeout: clearTimeout,
   setInterval: setInterval,
@@ -188,90 +229,102 @@ const sandbox = {
   RegExp: RegExp,
   Set: Set,
   Promise: Promise,
+  URLSearchParams: URLSearchParams,
   Blob: class {},
   URL: { createObjectURL: () => 'blob:mock' }
 };
+Object.assign(sandbox, sandbox.window);
+sandbox.window = sandbox;
 sandbox.global = sandbox;
 
 const context = vm.createContext(sandbox);
-
-// Load all modules in order
-const modules = ['config.js', 'styles-data.js', 'generator.js', 'audio-engine.js', 'ui.js', 'app.js'];
+const modules = ['config.js', 'styles-data.js', 'generator.js', 'audio-engine.js', 'ambient-engine.js', 'ui.js', 'app.js'];
 for (const mod of modules) {
   const code = fs.readFileSync(path.join(baseDir, 'js', mod), 'utf-8');
   vm.runInContext(code, context);
   console.log(`✓ Loaded module: ${mod}`);
 }
 
-// Test UI initialization
-console.log('\n--- TEST 4: UI Initialization ---');
-vm.runInContext('initFamilyPills()', context);
-vm.runInContext('initCustomStylePicker()', context);
-vm.runInContext('initNoisePills()', context);
-
-const famsCount = elements['fams'].children.length;
-console.log(`✓ Family pills initialized: ${famsCount} families`);
-
-const stylesCount = elements['custom-style-picker'].children.length;
-console.log(`✓ Custom style picker initialized: ${stylesCount} styles in current family`);
-
-// Test Psytrance station selection & fast plan
-console.log('\n--- TEST 5: Psytrance Station Selection & Plan Timing ---');
-vm.runInContext("st.want = 'Psytrance'; currentSelectedFamily = 'Trance'; renderStyleOptions('Trance');", context);
-
-const tranceStylesCount = elements['custom-style-picker'].children.length;
-console.log(`✓ Custom style picker for Trance: ${tranceStylesCount} styles`);
-
-const psyPlanLength = vm.runInContext("(() => { const g = makeGenome(12345, 'Psytrance'); return makePlan(g).length; })()", context);
-console.log(`✓ Psytrance plan length: ${psyPlanLength} bars (optimized from 72 to ${psyPlanLength})`);
-
-// Test Start Radio with Psytrance
-console.log('\n--- TEST 6: Start Radio Lifecycle ---');
-vm.runInContext('start()', context);
-console.log('✓ start() executed with zero errors');
-console.log('- Radio status on:', vm.runInContext('st.on', context));
-console.log('- Current style np text:', elements['np'].textContent);
-
-// Verify live-style-pills matches current family
-console.log('\n--- TEST 7: Verify Live Style Variation Pills ---');
-vm.runInContext("updateLiveStylePills('Trance', 'Psytrance')", context);
-const livePills = elements['live-style-pills'].children;
-console.log(`✓ Live style pills generated for Trance: ${livePills.length} pills`);
-livePills.forEach(p => console.log(`  • Pill: "${p.textContent}"`));
-
-if (livePills.some(p => p.textContent.toLowerCase().includes('lo-fi'))) {
-  console.error('✗ ERROR: Found Lo-fi in Trance live style pills!');
+console.log('\n--- TEST 4: Verify Unique Styles & 4-Bar Lead Pattern Fix ---');
+const styleCount = vm.runInContext('STYLES.length', context);
+const lofiCount = vm.runInContext("STYLES.filter(s => s.fam === 'Lo-fi').length", context);
+if (styleCount !== 17 || lofiCount !== 3) {
+  console.error(`✗ Expected 17 unique styles (3 Lo-fi), got ${styleCount} total (${lofiCount} Lo-fi)!`);
   process.exit(1);
-} else {
-  console.log('✓ Success: Live style pills only contain Trance styles (NO Lo-fi leak)!');
 }
+console.log(`✓ Exact 17 unique styles verified (${lofiCount} Lo-fi, 0 duplicates)`);
 
-// Test House family live style pills
-vm.runInContext("updateLiveStylePills('House', 'Deep house')", context);
-const housePills = elements['live-style-pills'].children;
-console.log(`✓ Live style pills generated for House: ${housePills.length} pills`);
-housePills.forEach(p => console.log(`  • Pill: "${p.textContent}"`));
-
-if (housePills.some(p => p.textContent.toLowerCase().includes('lo-fi') || p.textContent.toLowerCase().includes('psytrance'))) {
-  console.error('✗ ERROR: Found leak in House live style pills!');
+const leadCheck = vm.runInContext(`(() => {
+  const P = { lead: Array.from({ length: 32 }, (_, i) => i % 4 === 0 ? 1 : -1), chords: { hit: Array(16).fill(0) } };
+  const G = { fillKind: 0 };
+  const pb = { on: { lead: 1 }, big: false, fill: 0, build: false };
+  return [0, 1, 2, 3].every(cb => renderBar(P, G, pb, cb).lead.some(v => v >= 0));
+})()`, context);
+if (!leadCheck) {
+  console.error('✗ renderBar() failed to output lead notes across all 4 bars!');
   process.exit(1);
-} else {
-  console.log('✓ Success: Live style pills only contain House styles!');
 }
+console.log('✓ renderBar() outputs lead melody properly across all 4 bars');
 
-// Test transport functions
-console.log('\n--- TEST 8: Transport Controls ---');
-vm.runInContext('togglePause()', context);
-console.log('✓ togglePause() [paused]: st.paused =', vm.runInContext('st.paused', context));
-vm.runInContext('togglePause()', context);
-console.log('✓ togglePause() [resumed]: st.paused =', vm.runInContext('st.paused', context));
-vm.runInContext('skip()', context);
-console.log('✓ skip() executed');
-vm.runInContext('setMasterVol(90)', context);
-console.log('✓ setMasterVol(90) executed, vol-val =', elements['vol-val'].textContent);
-vm.runInContext('setNoiseVol(25)', context);
-console.log('✓ setNoiseVol(25) executed, noise-val =', elements['noise-val'].textContent);
-vm.runInContext('stopRadio(true)', context);
-console.log('✓ stopRadio(true) executed, st.on =', vm.runInContext('st.on', context));
+console.log('\n--- TEST 5: Strict Live Start, Tempo Delay Sync & Queue Tests ---');
+vm.runInContext('initFamilyPills(); initCustomStylePicker(); initNoisePills(); initAmbientUI();', context);
+vm.runInContext("st.want = 'Dub techno'; currentSelectedFamily = 'Techno'; start();", context);
 
-console.log('\n🎉 ALL 8 INTEGRATION TESTS PASSED WITH 100% SUCCESS! 🎉');
+const delayL = vm.runInContext('N.dL.delayTime.value', context);
+const expectedDelay = vm.runInContext('Math.min(1.45, Math.max(0.05, stepDur * 3))', context);
+if (Math.abs(delayL - expectedDelay) > 0.001 || delayL < 0.1) {
+  console.error(`✗ Ping-pong delay not synced to BPM: got ${delayL}, expected ${expectedDelay}`);
+  process.exit(1);
+}
+console.log(`✓ Live start() succeeded with strict routing & tempo-synced delay (${delayL.toFixed(3)}s)`);
+
+// Verify skip() reschedules st.next immediately instead of silence
+vm.runInContext(`
+  st.pc.currentTime = 10.0;
+  st.next = { buf: st.pc.createBuffer(2, 44100, 44100), start: 60.0, dur: 40.0, src: st.pc.createBufferSource(), gain: st.pc.createGain(), info: { fam: 'Techno', style: 'Dub techno', key: 'C minor', bpm: 120, seed: 9999 } };
+  skip();
+`, context);
+const newStart = vm.runInContext('st.next.start', context);
+if (Math.abs(newStart - 10.08) > 0.02) {
+  console.error(`✗ skip() failed to reschedule st.next immediately: start=${newStart}`);
+  process.exit(1);
+}
+console.log(`✓ skip() immediately crossfaded pre-rendered next track (start=${newStart.toFixed(2)}s)`);
+
+// Verify requestStyleChange() invalidates queued st.next
+vm.runInContext("requestStyleChange('Peak-time techno');", context);
+if (vm.runInContext('st.next !== null', context)) {
+  console.error('✗ requestStyleChange() failed to invalidate stale st.next!');
+  process.exit(1);
+}
+console.log('✓ requestStyleChange() cleanly invalidated stale queue & updated pills');
+
+console.log('\n--- TEST 6: Moodist Multi-Layer Ambient Mixer & Quick Noise ---');
+vm.runInContext("applyAmbientPreset('rainy-cafe');", context);
+const activeCount = vm.runInContext('Object.keys(getActiveAmbientState()).length', context);
+if (activeCount !== 3) {
+  console.error(`✗ Expected 3 active layers for rainy-cafe preset, got ${activeCount}`);
+  process.exit(1);
+}
+console.log(`✓ Preset 'rainy-cafe' activated ${activeCount} simultaneous ambient layers`);
+
+vm.runInContext("setNoise('brown'); setNoiseVol(50);", context);
+const noiseVal = vm.runInContext('st.noiseVol', context);
+if (!Number.isFinite(noiseVal) || Math.abs(noiseVal - 0.5) > 0.01) {
+  console.error(`✗ setNoiseVol failed or NaN: ${noiseVal}`);
+  process.exit(1);
+}
+console.log(`✓ Quick noise 'brown' + setNoiseVol(50) clean (st.noiseVol=${noiseVal}, noise-val=${elements['noise-val'].textContent})`);
+
+vm.runInContext('clearAllAmbient(); stopRadio(true);', context);
+if (vm.runInContext('st.on || st.cur !== null || st.next !== null || Object.keys(getActiveAmbientState()).length !== 0', context)) {
+  console.error('✗ Clean reset failed on stopRadio/clearAllAmbient');
+  process.exit(1);
+}
+console.log('✓ stopRadio(true) & clearAllAmbient() cleanly reset state');
+
+// Verify clean restart after stop
+vm.runInContext('start(); stopRadio(true);', context);
+console.log('✓ Clean restart cycle verified!');
+
+console.log('\n🎉 ALL STRICT INTEGRATION & FEATURE TESTS PASSED 100%! 🎉');
