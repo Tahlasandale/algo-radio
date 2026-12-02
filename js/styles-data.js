@@ -265,28 +265,28 @@ const lo = {
 // ---------- Genre Family Metadata & Covers ----------
 const FAMILY_META = {
   House: {
-    icon: "🪩",
+    icon: "house",
     cover: "assets/covers/house.jpg",
     tagline: "Groove, 909 beats & French touch",
     color: "#f59e0b"
   },
   Techno: {
-    icon: "⚡",
+    icon: "techno",
     cover: "assets/covers/techno.jpg",
     tagline: "Industrial, hypnotic & driving loops",
-    color: "#06b6d4"
+    color: "#22d3ee"
   },
   Trance: {
-    icon: "🌀",
+    icon: "trance",
     cover: "assets/covers/trance.jpg",
     tagline: "Euphoric supersaws & psychedelic gallop",
-    color: "#a855f7"
+    color: "#818cf8"
   },
   "Lo-fi": {
-    icon: "☕",
+    icon: "lofi",
     cover: "assets/covers/lofi.jpg",
     tagline: "Dusty vinyl, warm Rhodes & cozy study vibes",
-    color: "#ec4899"
+    color: "#34d399"
   }
 };
 

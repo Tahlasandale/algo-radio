@@ -3,392 +3,420 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Algo Radio · Generative Music Stream</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <title>Algo Radio · Generative Audio Engine</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23090a0d'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f59e0b'/%3E%3C/svg%3E" />
 
-  <!-- Tailwind CSS & Fonts -->
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('algoRadioTheme');
+        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Tailwind CSS & 2 Curated Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Custom Liquid Glass & Turntable Stylesheet -->
+  <!-- Studio Hi-Fi Minimal Stylesheet -->
   <link rel="stylesheet" href="css/style.css" />
 
   <script>
     tailwind.config = {
-      darkMode: 'media',
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
-            display: ['Space Grotesk', 'sans-serif'],
-            serif: ['Cormorant Garamond', 'serif'],
-            syne: ['Syne', 'sans-serif'],
           }
         }
       }
     }
   </script>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-[#0c0d12] dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-rose-500/20 selection:text-rose-600 font-sans ambient-mesh relative transition-colors duration-500">
-
-  <!-- Ambient light blobs -->
-  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-    <div class="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-sky-400/10 dark:bg-sky-500/10 blur-[130px]"></div>
-    <div class="absolute bottom-[-10%] right-[-10%] w-[55vw] h-[55vw] rounded-full bg-purple-500/10 dark:bg-purple-600/10 blur-[140px]"></div>
-    <div class="absolute top-[40%] right-[20%] w-[35vw] h-[35vw] rounded-full bg-rose-400/10 dark:bg-rose-500/10 blur-[120px]"></div>
-  </div>
+<body class="studio-canvas text-slate-900 dark:text-slate-100 min-h-[100dvh] flex flex-col antialiased selection:bg-amber-500/20 font-sans transition-colors duration-300">
 
   <!-- Header -->
-  <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between z-10">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 shadow-md">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="3" stroke-width="2"></circle>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14M16.24 7.76a6 6 0 010 8.48M7.76 7.76a6 6 0 000 8.48"></path>
+  <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.5"></circle>
+          <path stroke-linecap="round" d="M16.24 7.76a6 6 0 010 8.48M7.76 7.76a6 6 0 000 8.48M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"></path>
         </svg>
       </div>
-      <div>
-        <h1 class="text-sm font-bold tracking-tight font-display text-slate-900 dark:text-white flex items-center gap-2">
-          ALGO RADIO
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 animate-pulse"></span> LIVE
+      <div class="min-w-0">
+        <h1 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          <span>ALGO RADIO</span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-900/5 dark:bg-white/10 text-slate-700 dark:text-white/80">
+            <span class="w-1.5 h-1.5 rounded-full accent-bg animate-pulse"></span>
+            LIVE
           </span>
         </h1>
-        <p class="text-[11px] text-slate-500 dark:text-white/60 font-mono tracking-tight">Procedural Generative Broadcast</p>
+        <p class="text-[11px] text-slate-500 dark:text-white/50 font-mono truncate">Generative Audio Engine</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <button id="switch-station-btn" onclick="toggleSetupView()" class="liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-700 dark:text-white/80 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">
-        Change station ↺
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle color theme" class="studio-pill w-10 h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-white/80">
+        <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+        </svg>
+        <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+      </button>
+
+      <button id="switch-station-btn" type="button" onclick="toggleSetupView()" class="studio-pill px-4 min-h-[40px] rounded-full text-xs font-semibold text-slate-700 dark:text-white/85 whitespace-nowrap">
+        Stations
       </button>
     </div>
   </header>
 
   <!-- Main Content Container -->
-  <div class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col justify-center gap-5 z-10">
+  <div class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col justify-center gap-5">
 
     <!-- ========================================================================= -->
-    <!-- 1. SETUP SCREEN (Station & Style Selection)                                -->
+    <!-- 1. SETUP SCREEN (Station & Style Selection)                               -->
     <!-- ========================================================================= -->
-    <section id="setup" class="w-full flex flex-col gap-6">
-      <div class="liquid-glass-card rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-xl">
+    <section id="setup" class="w-full">
+      <div class="studio-bezel-outer">
+        <div class="studio-bezel-core p-5 sm:p-8 flex flex-col gap-6">
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-900/5 dark:border-white/5 pb-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-900/5 dark:border-white/5 pb-5">
+            <div>
+              <span class="inline-block text-[10px] font-mono uppercase tracking-[0.2em] accent-text font-semibold mb-1.5">
+                Station Selector
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Choose your sound universe
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-white/55 mt-1">
+                Real-time algorithmic composition with seamless Dual-Deck transitions.
+              </p>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400 dark:text-white/40 whitespace-nowrap">
+              17 styles · 4 families
+            </span>
+          </div>
+
+          <!-- Music Family Pills -->
+          <div class="flex flex-col gap-2.5">
+            <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
+              1. Family
+            </span>
+            <div id="fams" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+
+          <!-- Custom Style Picker Grid -->
+          <div class="flex flex-col gap-2.5">
+            <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
+              2. Sub-style or Auto-Mix
+            </span>
+            <div id="custom-style-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 custom-scrollbar max-h-72 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Genre Signature & Cover Art Preview -->
+          <div class="studio-panel rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-slate-800">
+              <img id="setup-cover-preview" src="assets/covers/house.jpg" alt="Cover preview" width="80" height="80" class="w-full h-full object-cover" />
+            </div>
+            <div class="flex-1 flex flex-col justify-center text-center sm:text-left">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-white/45">Sound Signature</span>
+              <p id="sig" class="text-xs sm:text-sm text-slate-700 dark:text-white/80 mt-1 leading-relaxed">
+                Electric piano chords, a sub bass and congas.
+              </p>
+            </div>
+          </div>
+
+          <!-- Setup Ambient Shortcut -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-medium text-slate-500 dark:text-white/55">Focus noise:</span>
+              <div id="nz-setup" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <button type="button" onclick="toggleAmbientPanel(true)" class="text-xs font-semibold accent-text hover:underline underline-offset-4 text-left sm:text-right min-h-[36px]">
+              Moodist Mixer (31 layers)
+            </button>
+          </div>
+
+          <!-- Main Start CTA Button -->
           <div>
-            <h2 class="text-xl sm:text-2xl font-bold font-display tracking-tight text-slate-900 dark:text-white">
-              Choose your music universe
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-white/60 mt-0.5">
-              Instant layer-by-layer composition, non-repeating algorithmic radio.
-            </p>
+            <button id="go" type="button" onclick="start()" class="w-full min-h-[52px] py-3.5 px-6 rounded-full font-bold text-sm sm:text-base text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 transition-all duration-300 studio-ease active:scale-[0.98] flex items-center justify-center gap-3">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+              </svg>
+              <span>Tune In &amp; Start Radio</span>
+            </button>
           </div>
-          <div class="flex items-center gap-2 text-xs font-mono text-slate-400 dark:text-white/40">
-            <span>Infinite stream</span> · <span>Web Audio DSP</span>
-          </div>
-        </div>
 
-        <!-- Music Family Pills -->
-        <div class="flex flex-col gap-2.5">
-          <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
-            1. Select Family
-          </label>
-          <div id="fams" class="flex flex-wrap items-center gap-2"></div>
         </div>
-
-        <!-- Custom Liquid Glass Style Picker Grid -->
-        <div class="flex flex-col gap-2.5">
-          <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
-            2. Choose Sub-style / Auto-Mix
-          </label>
-          <div id="custom-style-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 custom-scrollbar max-h-72 overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- Genre Signature & Cover Art Preview -->
-        <div class="liquid-glass-pill rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
-          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden shadow-md flex-shrink-0 bg-slate-800">
-            <img id="setup-cover-preview" src="assets/covers/house.jpg" alt="Cover preview" class="w-full h-full object-fit object-cover" />
-          </div>
-          <div class="flex-1 flex flex-col justify-center text-center sm:text-left">
-            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-white/50">Sound Signature</span>
-            <p id="sig" class="text-xs sm:text-sm text-slate-700 dark:text-white/80 mt-1 italic font-serif leading-relaxed">
-              Electric piano chords, a sub bass and congas.
-            </p>
-          </div>
-        </div>
-
-        <!-- Ambient Quick Noise Pills -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <span class="text-xs font-medium text-slate-500 dark:text-white/60">Quick focus noise:</span>
-            <div id="nz-setup" class="flex flex-wrap items-center gap-1.5"></div>
-          </div>
-          <button type="button" onclick="toggleAmbientPanel(true)" class="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline underline-offset-4 cursor-pointer text-left sm:text-right">
-            Open Moodist Mixer (31 sounds) ↓
-          </button>
-        </div>
-
-        <!-- Main Start CTA Button -->
-        <div class="pt-1">
-          <button id="go" onclick="start()" class="w-full py-4 rounded-2xl font-bold font-sans tracking-wide text-sm sm:text-base text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 shadow-xl hover:shadow-2xl transition-all duration-300 transform active:scale-[0.99] cursor-pointer flex items-center justify-center gap-3">
-            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            Tune In & Start Radio
-          </button>
-        </div>
-
       </div>
     </section>
 
     <!-- ========================================================================= -->
-    <!-- 2. LIVE PLAYER SCREEN                                                     -->
+    <!-- 2. LIVE PLAYER SCREEN (Studio Hi-Fi Minimal)                              -->
     <!-- ========================================================================= -->
-    <main id="live" hidden class="w-full flex flex-col gap-6">
+    <main id="live" hidden class="w-full flex flex-col gap-4">
 
-      <!-- Specular Liquid Glass Player Card -->
-      <div class="liquid-glass-card rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-2xl relative overflow-hidden">
+      <!-- Double-Bezel Turntable & Transport Card -->
+      <div class="studio-bezel-outer">
+        <div class="studio-bezel-core p-5 sm:p-7 flex flex-col gap-5">
 
-        <p id="msg" class="hidden text-xs font-mono text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+          <p id="msg" class="hidden text-xs font-mono text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
 
-        <!-- Top Track Info & Vinyl Stage -->
-        <div class="flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+          <!-- Top Track Info & Vinyl Stage -->
+          <div class="flex flex-col md:flex-row items-center gap-5 sm:gap-7">
 
-          <!-- Vinyl Disc with Real Artwork & Strobe Dots -->
-          <div class="relative w-44 h-44 sm:w-56 sm:h-56 flex-shrink-0 flex items-center justify-center">
-
-            <div id="vinyl-disc-G" class="w-full h-full vinyl-platter vinyl-disc-rotating flex items-center justify-center transition-transform">
-              <div class="vinyl-grooves"></div>
-              <div class="vinyl-strobe-dots"></div>
-              <div class="vinyl-specular-sweep"></div>
-              <div class="vinyl-artwork-container">
-                <img id="vinyl-artwork-img" src="assets/covers/house.jpg" alt="Artwork" class="vinyl-artwork-image" />
-                <div class="vinyl-label-rim"></div>
+            <!-- Vinyl Disc -->
+            <div class="relative w-40 h-40 sm:w-52 sm:h-52 flex-shrink-0 flex items-center justify-center">
+              <div id="vinyl-disc-G" class="w-full h-full vinyl-platter vinyl-disc-rotating flex items-center justify-center">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-strobe-dots"></div>
+                <div class="vinyl-specular-sweep"></div>
+                <div class="vinyl-artwork-container">
+                  <img id="vinyl-artwork-img" src="assets/covers/house.jpg" alt="Artwork" width="120" height="120" class="vinyl-artwork-image" />
+                  <div class="vinyl-label-rim"></div>
+                </div>
+                <div class="vinyl-spindle"></div>
               </div>
-              <div class="vinyl-spindle"></div>
+            </div>
+
+            <!-- Track Details, Visualizer & Transport -->
+            <div class="flex-1 flex flex-col justify-center text-center md:text-left gap-2 w-full min-w-0">
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                <span id="next" class="text-[11px] text-slate-500 dark:text-white/55 font-mono">
+                  Initializing stream…
+                </span>
+              </div>
+
+              <h2 id="np" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+                Tuning in…
+              </h2>
+
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                <p id="meta" class="text-xs sm:text-sm text-slate-500 dark:text-white/60 font-mono">
+                  Generating stream…
+                </p>
+                <span id="seed-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/75">
+                  #----
+                </span>
+                <button id="share-seed-btn" type="button" onclick="copyCurrentSeedLink()" aria-label="Share current track seed" class="studio-pill px-3 min-h-[32px] rounded-full text-[11px] font-mono font-medium accent-text inline-flex items-center gap-1">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M7 7h10v10"></path>
+                  </svg>
+                  Share
+                </button>
+              </div>
+
+              <!-- Real-Time Visualizer & GPU-Accelerated Progress Bar -->
+              <div class="w-full flex flex-col gap-2 mt-1.5">
+                <canvas id="visualizer" width="600" height="44" class="w-full h-11 rounded-xl pointer-events-none"></canvas>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-600 dark:text-white/70">
+                  <span id="sect" class="font-semibold text-slate-800 dark:text-white/90">Starting…</span>
+                  <span id="time" class="tabular-nums">0:00 / 0:00</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                  <div id="prog" class="h-full w-full rounded-full accent-bg origin-left transition-transform duration-150 ease-linear" style="transform: scaleX(0)"></div>
+                </div>
+              </div>
+
+              <!-- Single-Row Transport Bar (min 44px touch targets) -->
+              <div class="flex items-center gap-2 mt-2.5">
+                <button type="button" onclick="togglePause()" class="flex-1 min-h-[44px] px-4 rounded-full font-semibold text-xs sm:text-sm bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 transition-all studio-ease active:scale-[0.98] flex items-center justify-center gap-2 whitespace-nowrap">
+                  <svg class="w-4 h-4 fill-current play-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                    <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                  </svg>
+                  <span class="play-label">Pause</span>
+                </button>
+
+                <button type="button" onclick="skip()" class="studio-pill min-h-[44px] px-4 rounded-full font-semibold text-xs sm:text-sm text-slate-700 dark:text-white/85 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <svg class="w-4 h-4 fill-none stroke-current" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                    <line x1="19" y1="5" x2="19" y2="19"></line>
+                  </svg>
+                  <span>Next</span>
+                </button>
+
+                <button type="button" onclick="stopRadio(true)" aria-label="Stop radio" class="studio-pill min-h-[44px] px-3.5 rounded-full font-semibold text-xs sm:text-sm text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+                  </svg>
+                  <span>Stop</span>
+                </button>
+              </div>
             </div>
 
           </div>
 
-          <!-- Track Details & Metadata -->
-          <div class="flex-1 flex flex-col justify-center text-center md:text-left gap-2 w-full">
-            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                NOW BROADCASTING
-              </span>
-              <span id="next" class="text-xs text-slate-500 dark:text-white/60 font-mono">
-                Initializing engine…
-              </span>
-            </div>
-
-            <h2 id="np" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight font-display text-slate-900 dark:text-white leading-tight">
-              Tuning in…
-            </h2>
-
-            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <p id="meta" class="text-xs sm:text-sm text-slate-500 dark:text-white/65 font-mono">
-                Generating algorithmic stream…
-              </p>
-              <span id="seed-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/70">
-                #----
-              </span>
-              <button id="share-seed-btn" type="button" onclick="copyCurrentSeedLink()" aria-label="Share current track seed" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/20 transition-all cursor-pointer">
-                Share ↗
-              </button>
-            </div>
-
-            <!-- Progress Bar & Real-Time Visualizer -->
-            <div class="w-full flex flex-col gap-2 mt-2">
-              <canvas id="visualizer" width="600" height="44" class="w-full h-11 rounded-xl opacity-90 pointer-events-none"></canvas>
-              <div class="flex items-center justify-between text-xs font-mono text-slate-600 dark:text-white/70">
-                <span id="sect" class="font-semibold text-slate-800 dark:text-white/90">Starting…</span>
-                <span id="time">0:00 / 0:00</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden relative p-[1px]">
-                <div id="prog" class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-rose-500 transition-all duration-300 w-0"></div>
-              </div>
-            </div>
-
-            <!-- Transport Buttons -->
-            <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-3">
-              <button onclick="togglePause()" class="px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 shadow-md transition-all cursor-pointer flex items-center gap-2">
-                <svg class="w-4 h-4 fill-current play-icon" viewBox="0 0 24 24">
-                  <rect x="6" y="4" width="4" height="16" rx="1"></rect>
-                  <rect x="14" y="4" width="4" height="16" rx="1"></rect>
-                </svg>
-                <span class="play-label">Pause stream</span>
-              </button>
-
-              <button onclick="skip()" class="liquid-glass-pill px-4 py-2.5 rounded-2xl font-medium text-xs sm:text-sm text-slate-700 hover:text-slate-900 dark:text-white/80 dark:hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
-                <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
-                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
-                  <line x1="19" y1="5" x2="19" y2="19"></line>
-                </svg>
-                Next track
-              </button>
-
-              <button onclick="stopRadio(true)" class="liquid-glass-pill px-4 py-2.5 rounded-2xl font-medium text-xs sm:text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center gap-1.5">
-                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                  <rect x="5" y="5" width="14" height="14" rx="2"></rect>
-                </svg>
-                Stop
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Audio Volume & Controls Panel -->
-        <div class="liquid-glass-pill rounded-2xl p-4 sm:p-5 flex flex-col gap-4 mt-1">
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Master Output Volume Slider -->
-            <div class="flex flex-col gap-1.5">
+          <!-- Hardware Volume Faders -->
+          <div class="studio-panel rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between text-xs font-medium">
                 <span class="text-slate-600 dark:text-white/70 flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
                   </svg>
-                  Master Volume
+                  Master
                 </span>
-                <span id="vol-val" class="font-mono text-slate-500 dark:text-white/50">85%</span>
+                <span id="vol-val" class="font-mono text-slate-500 dark:text-white/55 tabular-nums">85%</span>
               </div>
-              <input id="vol-slider" aria-label="Master Volume" type="range" min="0" max="100" value="85" oninput="setMasterVol(this.value)" class="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-slate-900/15 dark:bg-white/20" />
+              <input id="vol-slider" aria-label="Master Volume" type="range" min="0" max="100" value="85" oninput="setMasterVol(this.value)" class="studio-slider" />
             </div>
 
-            <!-- Ambient Master Volume Slider -->
-            <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between text-xs font-medium">
                 <span class="text-slate-600 dark:text-white/70 flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2-6 4 12 3-8 2 2h4"></path>
                   </svg>
-                  Ambient Mix Level
+                  Ambiance
                 </span>
-                <span id="noise-val" class="font-mono text-slate-500 dark:text-white/50">35%</span>
+                <span id="noise-val" class="font-mono text-slate-500 dark:text-white/55 tabular-nums">35%</span>
               </div>
-              <input id="nv" aria-label="Ambient Mix Level" type="range" min="0" max="100" value="35" oninput="setNoiseVol(this.value)" class="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-slate-900/15 dark:bg-white/20" />
+              <input id="nv" aria-label="Ambient Mix Level" type="range" min="0" max="100" value="35" oninput="setNoiseVol(this.value)" class="studio-slider" />
             </div>
           </div>
 
-          <!-- Quick Noise Color Pills -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-900/5 dark:border-white/5">
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-500 dark:text-white/55">Quick noise:</span>
-              <div id="nz" class="flex flex-wrap items-center gap-1.5"></div>
+          <!-- Compact Tabbed Drawer (Variations / Ambiance / History) -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-1.5 p-1 rounded-2xl studio-panel" role="tablist">
+              <button id="tab-btn-variations" type="button" role="tab" aria-selected="true" onclick="switchLiveTab('variations')" class="flex-1 min-h-[38px] rounded-xl text-xs font-semibold transition-all bg-white dark:bg-[#111318] text-slate-900 dark:text-white shadow-sm">
+                Variations
+              </button>
+              <button id="tab-btn-ambiance" type="button" role="tab" aria-selected="false" onclick="switchLiveTab('ambiance')" class="flex-1 min-h-[38px] rounded-xl text-xs font-medium transition-all text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white">
+                Ambiance
+              </button>
+              <button id="tab-btn-history" type="button" role="tab" aria-selected="false" onclick="switchLiveTab('history')" class="flex-1 min-h-[38px] rounded-xl text-xs font-medium transition-all text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white">
+                History
+              </button>
             </div>
-            <button onclick="toggleSetupView()" class="text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-white/70 dark:hover:text-white underline underline-offset-4 cursor-pointer">
-              Switch Station ↺
-            </button>
-          </div>
 
-          <!-- Dynamic Live Style Variation Pills -->
-          <div class="flex flex-col gap-2 pt-2 border-t border-slate-900/5 dark:border-white/5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-600 dark:text-white/70">Variations in this family:</span>
-              <span class="text-[11px] text-slate-400 dark:text-white/50">Applies from next track</span>
+            <!-- Tab 1: Variations -->
+            <div id="tab-panel-variations" class="studio-panel rounded-2xl p-4 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700 dark:text-white/80">Styles in this family</span>
+                <span class="text-[11px] font-mono text-slate-400 dark:text-white/45">Next track</span>
+              </div>
+              <div id="live-style-pills" class="flex flex-wrap items-center gap-2"></div>
             </div>
-            <div id="live-style-pills" class="flex flex-wrap items-center gap-2"></div>
+
+            <!-- Tab 2: Quick Noise & Moodist Shortcut -->
+            <div id="tab-panel-ambiance" hidden class="studio-panel rounded-2xl p-4 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 dark:text-white/80">Colored Noise</span>
+                <button type="button" onclick="toggleAmbientPanel(true)" class="text-xs font-semibold accent-text hover:underline underline-offset-4">
+                  Open full 31-sound mixer
+                </button>
+              </div>
+              <div id="nz" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <!-- Tab 3: History & Optional Session Recording -->
+            <div id="tab-panel-history" hidden class="flex flex-col gap-3">
+              <div class="studio-panel rounded-2xl p-4 flex flex-col gap-2">
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400 dark:text-white/45">
+                  Recently Played
+                </span>
+                <div id="log" class="flex flex-col max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+                  <span id="log-empty" class="text-xs text-slate-400 dark:text-white/40 italic py-1">
+                    Playing your first track…
+                  </span>
+                </div>
+              </div>
+
+              <div class="studio-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span id="rec-dot" class="w-2 h-2 rounded-full bg-slate-400 dark:bg-white/30"></span>
+                  <span id="rec" class="text-xs font-mono text-slate-600 dark:text-white/75">
+                    Recorder: Off
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="rec-toggle" type="button" onclick="toggleRecording()" class="studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-semibold text-slate-700 dark:text-white/85">
+                    Record
+                  </button>
+                  <div id="end" class="hidden">
+                    <a id="dl" href="#" download class="px-3.5 min-h-[36px] inline-flex items-center rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                      Download
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
         </div>
-
-        <!-- Played Tracks History -->
-        <div class="liquid-glass-pill rounded-2xl p-4 flex flex-col gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-white/50">
-            Recently Played
-          </span>
-          <div id="log" class="flex flex-col max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-            <span id="log-empty" class="text-xs text-slate-400 dark:text-white/40 italic py-1">
-              Currently playing your first track…
-            </span>
-          </div>
-        </div>
-
-        <!-- Live Session Recording / Export Card (Optional, Off by Default) -->
-        <div class="liquid-glass-pill rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-white/30"></span>
-            <span id="rec" class="text-xs font-mono text-slate-600 dark:text-white/75">
-              Session recording: Off (0% CPU)
-            </span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button id="rec-toggle" type="button" onclick="toggleRecording()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all cursor-pointer">
-              Record
-            </button>
-            <div id="end" class="hidden">
-              <a id="dl" href="#" download class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 shadow-sm transition-all">
-                Download session
-              </a>
-            </div>
-          </div>
-        </div>
-
       </div>
 
     </main>
 
     <!-- ========================================================================= -->
-    <!-- 3. MOODIST AMBIENT SOUNDSCAPES MIXER (Shared between Setup & Live)        -->
+    <!-- 3. MOODIST AMBIENT SOUNDSCAPES MIXER (Shared, Zero Emojis)                -->
     <!-- ========================================================================= -->
     <section id="ambient-panel" class="w-full">
-      <div class="liquid-glass-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4 shadow-xl">
+      <div class="studio-bezel-outer">
+        <div class="studio-bezel-core p-4 sm:p-5 flex flex-col gap-3.5">
 
-        <!-- Header & Quick Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onclick="toggleAmbientPanel()" class="flex items-center gap-2.5 text-left cursor-pointer group">
-            <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center justify-center text-base">
-              🌧️
-            </span>
-            <div>
-              <h3 class="text-sm sm:text-base font-bold font-display text-slate-900 dark:text-white flex items-center gap-2">
-                Moodist Ambient Mixer
-                <span id="ambient-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/70">
-                  Off
-                </span>
-              </h3>
-              <p class="text-[11px] text-slate-500 dark:text-white/55">
-                Layer 31 ambient sounds, binaural waves &amp; colored noise alongside music or solo
-              </p>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onclick="toggleAmbientPanel()" class="flex items-center gap-2.5 text-left group min-h-[40px]">
+              <span class="w-8 h-8 rounded-xl studio-panel flex items-center justify-center accent-text">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2-6 4 12 3-8 2 2h4"></path>
+                </svg>
+              </span>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Ambient Mixer</span>
+                  <span id="ambient-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/70">
+                    Off
+                  </span>
+                </h3>
+                <p class="text-[11px] text-slate-500 dark:text-white/50">
+                  31 ambient loops, binaural beats &amp; noise
+                </p>
+              </div>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearAllAmbient()" class="studio-pill px-3 min-h-[36px] rounded-full text-xs font-medium text-slate-600 dark:text-white/75">
+                Clear
+              </button>
+              <button id="ambient-toggle-btn" type="button" onclick="toggleAmbientPanel()" aria-expanded="false" class="studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-semibold text-slate-700 dark:text-white/85">
+                Expand
+              </button>
             </div>
-          </button>
-
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="clearAllAmbient()" class="liquid-glass-pill px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-rose-600 dark:text-white/75 dark:hover:text-rose-400 transition-all cursor-pointer">
-              Clear all
-            </button>
-            <button id="ambient-toggle-btn" type="button" onclick="toggleAmbientPanel()" aria-expanded="false" class="liquid-glass-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-white/85 cursor-pointer">
-              Expand ↓
-            </button>
           </div>
-        </div>
 
-        <!-- Always-visible Quick Presets Bar -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-white/45 flex-shrink-0">Presets:</span>
-          <div id="ambient-presets" class="flex items-center gap-2"></div>
-        </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-white/45 flex-shrink-0">Presets:</span>
+            <div id="ambient-presets" class="flex items-center gap-2"></div>
+          </div>
 
-        <!-- Collapsible Categories + Grid -->
-        <div id="ambient-body" hidden class="flex flex-col gap-3 pt-2 border-t border-slate-900/5 dark:border-white/5">
-          <div id="ambient-cats" class="flex flex-wrap items-center gap-1.5"></div>
-          <div id="ambient-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto pr-1 custom-scrollbar"></div>
-        </div>
+          <div id="ambient-body" hidden class="flex flex-col gap-3 pt-2 border-t border-slate-900/5 dark:border-white/5">
+            <div id="ambient-cats" class="flex flex-wrap items-center gap-1.5"></div>
+            <div id="ambient-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto pr-1 custom-scrollbar"></div>
+          </div>
 
+        </div>
       </div>
     </section>
 
   </div>
 
   <!-- Floating Toast Notification -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 transform opacity-0 translate-y-4 pointer-events-none">
-    <div class="liquid-glass-card rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-white border border-slate-900/10 dark:border-white/20">
-      <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 studio-ease transform opacity-0 translate-y-4 pointer-events-none">
+    <div class="studio-toast rounded-full px-4 py-2.5 shadow-xl flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-white">
+      <span class="w-2 h-2 rounded-full accent-bg"></span>
       <span id="toast-msg">Station notification</span>
     </div>
   </div>

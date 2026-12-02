@@ -90,7 +90,7 @@ function updateRecUI() {
     if (dot) { dot.classList.remove('bg-slate-400', 'dark:bg-white/30'); dot.classList.add('bg-rose-500', 'animate-pulse'); }
     if (btn) btn.textContent = 'Stop Rec';
   } else {
-    if (recElem) recElem.textContent = rec.bytes > 0 ? 'Recording ready (' + (rec.bytes > 1048576 ? (rec.bytes / 1048576).toFixed(1) + ' MB' : Math.round(rec.bytes / 1024) + ' KB') + ')' : 'Session recording: Off (0% CPU)';
+    if (recElem) recElem.textContent = rec.bytes > 0 ? 'Recording ready (' + (rec.bytes > 1048576 ? (rec.bytes / 1048576).toFixed(1) + ' MB' : Math.round(rec.bytes / 1024) + ' KB') + ')' : 'Recorder: Off';
     if (dot) { dot.classList.remove('bg-rose-500', 'animate-pulse'); dot.classList.add('bg-slate-400', 'dark:bg-white/30'); }
     if (btn) btn.textContent = 'Record';
   }
@@ -345,6 +345,7 @@ function announce(T) {
   if (seedBadge) seedBadge.textContent = '#' + i.seed;
 
   updateVinylArtwork(fam);
+  if (typeof applyFamilyAccent === 'function') applyFamilyAccent(fam);
   updateLiveStylePills(fam, i.style);
 
   if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
@@ -371,7 +372,7 @@ function loop() {
     const endAt = c.cut != null ? c.cut : (c.start + c.dur);
     const el = Math.max(0, Math.min(now - c.start, c.dur));
     const prog = $('prog');
-    if (prog) prog.style.width = (el / c.dur * 100) + '%';
+    if (prog) prog.style.transform = 'scaleX(' + (c.dur > 0 ? Math.max(0, Math.min(1, el / c.dur)) : 0) + ')';
     const sect = $('sect');
     if (sect) sect.textContent = c.sections[Math.min(c.sections.length - 1, Math.floor(el / c.barDur))] || 'Playing';
     const time = $('time');
@@ -429,7 +430,7 @@ function updatePlayState(playing) {
       ? '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>'
       : '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
   }
-  if (label) label.textContent = playing ? 'Pause stream' : 'Resume stream';
+  if (label) label.textContent = playing ? 'Pause' : 'Resume';
   updateVinylState(playing);
 }
 
@@ -469,7 +470,7 @@ function start(fixedSeed) {
   $('live').removeAttribute('hidden');
   msg('');
   const switchBtn = $('switch-station-btn');
-  if (switchBtn) switchBtn.textContent = 'Change station ↺';
+  if (switchBtn) switchBtn.textContent = 'Stations';
 
   resetRecordingState();
 

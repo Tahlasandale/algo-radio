@@ -5,69 +5,69 @@
  */
 
 const AMBIENT_CATEGORIES = [
-  { id: 'all', label: 'All', icon: '✨' },
-  { id: 'noise', label: 'Noise', icon: '〰️' },
-  { id: 'binaural', label: 'Binaural', icon: '🧠' },
-  { id: 'rain', label: 'Rain', icon: '🌧️' },
-  { id: 'nature', label: 'Nature', icon: '🌿' },
-  { id: 'places', label: 'Places', icon: '☕' },
-  { id: 'things', label: 'Things', icon: '🕰️' },
-  { id: 'animals', label: 'Animals', icon: '🦉' }
+  { id: 'all', label: 'All', icon: 'grid' },
+  { id: 'noise', label: 'Noise', icon: 'wave' },
+  { id: 'binaural', label: 'Binaural', icon: 'pulse' },
+  { id: 'rain', label: 'Rain', icon: 'rain' },
+  { id: 'nature', label: 'Nature', icon: 'leaf' },
+  { id: 'places', label: 'Places', icon: 'pin' },
+  { id: 'things', label: 'Things', icon: 'disc' },
+  { id: 'animals', label: 'Animals', icon: 'feather' }
 ];
 
 const AMBIENT_SOUNDS = [
   // Procedural Noise (Web Audio)
-  { id: 'white', name: 'White Noise', cat: 'noise', icon: '🤍', kind: 'noise', defVol: 0.45 },
-  { id: 'pink', name: 'Pink Noise', cat: 'noise', icon: '🌸', kind: 'noise', defVol: 0.50 },
-  { id: 'brown', name: 'Brown Noise', cat: 'noise', icon: '🟤', kind: 'noise', defVol: 0.55 },
+  { id: 'white', name: 'White Noise', cat: 'noise', icon: 'wave', kind: 'noise', defVol: 0.45 },
+  { id: 'pink', name: 'Pink Noise', cat: 'noise', icon: 'wave', kind: 'noise', defVol: 0.50 },
+  { id: 'brown', name: 'Brown Noise', cat: 'noise', icon: 'wave', kind: 'noise', defVol: 0.55 },
 
   // Procedural Binaural Beats (Web Audio stereo headphones)
-  { id: 'binaural-alpha', name: 'Alpha · Focus', cat: 'binaural', icon: '🧘', kind: 'binaural', baseHz: 200, beatHz: 10, defVol: 0.40 },
-  { id: 'binaural-beta', name: 'Beta · Alert', cat: 'binaural', icon: '⚡', kind: 'binaural', baseHz: 200, beatHz: 18, defVol: 0.35 },
-  { id: 'binaural-theta', name: 'Theta · Calm', cat: 'binaural', icon: '🌊', kind: 'binaural', baseHz: 180, beatHz: 6, defVol: 0.40 },
-  { id: 'binaural-delta', name: 'Delta · Deep', cat: 'binaural', icon: '🌙', kind: 'binaural', baseHz: 150, beatHz: 2, defVol: 0.40 },
-  { id: 'binaural-gamma', name: 'Gamma · Clarity', cat: 'binaural', icon: '🔮', kind: 'binaural', baseHz: 220, beatHz: 40, defVol: 0.35 },
+  { id: 'binaural-alpha', name: 'Alpha · Focus', cat: 'binaural', icon: 'pulse', kind: 'binaural', baseHz: 200, beatHz: 10, defVol: 0.40 },
+  { id: 'binaural-beta', name: 'Beta · Alert', cat: 'binaural', icon: 'pulse', kind: 'binaural', baseHz: 200, beatHz: 18, defVol: 0.35 },
+  { id: 'binaural-theta', name: 'Theta · Calm', cat: 'binaural', icon: 'pulse', kind: 'binaural', baseHz: 180, beatHz: 6, defVol: 0.40 },
+  { id: 'binaural-delta', name: 'Delta · Deep', cat: 'binaural', icon: 'pulse', kind: 'binaural', baseHz: 150, beatHz: 2, defVol: 0.40 },
+  { id: 'binaural-gamma', name: 'Gamma · Clarity', cat: 'binaural', icon: 'pulse', kind: 'binaural', baseHz: 220, beatHz: 40, defVol: 0.35 },
 
   // Rain
-  { id: 'heavy-rain', name: 'Heavy Rain', cat: 'rain', icon: '⛈️', kind: 'mp3', src: 'assets/sounds/rain/heavy-rain.mp3', defVol: 0.55 },
-  { id: 'rain-on-window', name: 'Rain on Window', cat: 'rain', icon: '🪟', kind: 'mp3', src: 'assets/sounds/rain/rain-on-window.mp3', defVol: 0.65 },
-  { id: 'rain-on-leaves', name: 'Rain on Leaves', cat: 'rain', icon: '🍃', kind: 'mp3', src: 'assets/sounds/rain/rain-on-leaves.mp3', defVol: 0.55 },
-  { id: 'thunder', name: 'Thunder', cat: 'rain', icon: '🌩️', kind: 'mp3', src: 'assets/sounds/rain/thunder.mp3', defVol: 0.45 },
+  { id: 'heavy-rain', name: 'Heavy Rain', cat: 'rain', icon: 'rain', kind: 'mp3', src: 'assets/sounds/rain/heavy-rain.mp3', defVol: 0.55 },
+  { id: 'rain-on-window', name: 'Rain on Window', cat: 'rain', icon: 'rain', kind: 'mp3', src: 'assets/sounds/rain/rain-on-window.mp3', defVol: 0.65 },
+  { id: 'rain-on-leaves', name: 'Rain on Leaves', cat: 'rain', icon: 'leaf', kind: 'mp3', src: 'assets/sounds/rain/rain-on-leaves.mp3', defVol: 0.55 },
+  { id: 'thunder', name: 'Thunder', cat: 'rain', icon: 'bolt', kind: 'mp3', src: 'assets/sounds/rain/thunder.mp3', defVol: 0.45 },
 
   // Nature
-  { id: 'campfire', name: 'Campfire', cat: 'nature', icon: '🔥', kind: 'mp3', src: 'assets/sounds/nature/campfire.mp3', defVol: 0.65 },
-  { id: 'waves', name: 'Ocean Waves', cat: 'nature', icon: '🌊', kind: 'mp3', src: 'assets/sounds/nature/waves.mp3', defVol: 0.60 },
-  { id: 'wind-in-trees', name: 'Wind in Trees', cat: 'nature', icon: '🌲', kind: 'mp3', src: 'assets/sounds/nature/wind-in-trees.mp3', defVol: 0.50 },
-  { id: 'waterfall', name: 'Waterfall', cat: 'nature', icon: '💦', kind: 'mp3', src: 'assets/sounds/nature/waterfall.mp3', defVol: 0.50 },
-  { id: 'droplets', name: 'Droplets', cat: 'nature', icon: '💧', kind: 'mp3', src: 'assets/sounds/nature/droplets.mp3', defVol: 0.45 },
+  { id: 'campfire', name: 'Campfire', cat: 'nature', icon: 'flame', kind: 'mp3', src: 'assets/sounds/nature/campfire.mp3', defVol: 0.65 },
+  { id: 'waves', name: 'Ocean Waves', cat: 'nature', icon: 'wave', kind: 'mp3', src: 'assets/sounds/nature/waves.mp3', defVol: 0.60 },
+  { id: 'wind-in-trees', name: 'Wind in Trees', cat: 'nature', icon: 'wind', kind: 'mp3', src: 'assets/sounds/nature/wind-in-trees.mp3', defVol: 0.50 },
+  { id: 'waterfall', name: 'Waterfall', cat: 'nature', icon: 'drop', kind: 'mp3', src: 'assets/sounds/nature/waterfall.mp3', defVol: 0.50 },
+  { id: 'droplets', name: 'Droplets', cat: 'nature', icon: 'drop', kind: 'mp3', src: 'assets/sounds/nature/droplets.mp3', defVol: 0.45 },
 
   // Places & Urban / Transport
-  { id: 'cafe', name: 'Cafe', cat: 'places', icon: '☕', kind: 'mp3', src: 'assets/sounds/places/cafe.mp3', defVol: 0.50 },
-  { id: 'night-village', name: 'Night Village', cat: 'places', icon: '🏘️', kind: 'mp3', src: 'assets/sounds/places/night-village.mp3', defVol: 0.50 },
-  { id: 'underwater', name: 'Underwater', cat: 'places', icon: '🫧', kind: 'mp3', src: 'assets/sounds/places/underwater.mp3', defVol: 0.50 },
-  { id: 'traffic', name: 'City Traffic', cat: 'places', icon: '🚦', kind: 'mp3', src: 'assets/sounds/urban/traffic.mp3', defVol: 0.40 },
-  { id: 'inside-a-train', name: 'Inside a Train', cat: 'places', icon: '🚆', kind: 'mp3', src: 'assets/sounds/transport/inside-a-train.mp3', defVol: 0.55 },
-  { id: 'airplane', name: 'Airplane Cabin', cat: 'places', icon: '✈️', kind: 'mp3', src: 'assets/sounds/transport/airplane.mp3', defVol: 0.50 },
+  { id: 'cafe', name: 'Cafe', cat: 'places', icon: 'cup', kind: 'mp3', src: 'assets/sounds/places/cafe.mp3', defVol: 0.50 },
+  { id: 'night-village', name: 'Night Village', cat: 'places', icon: 'moon', kind: 'mp3', src: 'assets/sounds/places/night-village.mp3', defVol: 0.50 },
+  { id: 'underwater', name: 'Underwater', cat: 'places', icon: 'drop', kind: 'mp3', src: 'assets/sounds/places/underwater.mp3', defVol: 0.50 },
+  { id: 'traffic', name: 'City Traffic', cat: 'places', icon: 'pin', kind: 'mp3', src: 'assets/sounds/urban/traffic.mp3', defVol: 0.40 },
+  { id: 'inside-a-train', name: 'Inside a Train', cat: 'places', icon: 'train', kind: 'mp3', src: 'assets/sounds/transport/inside-a-train.mp3', defVol: 0.55 },
+  { id: 'airplane', name: 'Airplane Cabin', cat: 'places', icon: 'plane', kind: 'mp3', src: 'assets/sounds/transport/airplane.mp3', defVol: 0.50 },
 
   // Things
-  { id: 'vinyl-effect', name: 'Vinyl Crackle', cat: 'things', icon: '💿', kind: 'mp3', src: 'assets/sounds/things/vinyl-effect.mp3', defVol: 0.45 },
-  { id: 'keyboard', name: 'Mechanical Keys', cat: 'things', icon: '⌨️', kind: 'mp3', src: 'assets/sounds/things/keyboard.mp3', defVol: 0.40 },
-  { id: 'clock', name: 'Clock Ticking', cat: 'things', icon: '🕰️', kind: 'mp3', src: 'assets/sounds/things/clock.mp3', defVol: 0.35 },
-  { id: 'singing-bowl', name: 'Singing Bowl', cat: 'things', icon: '🔔', kind: 'mp3', src: 'assets/sounds/things/singing-bowl.mp3', defVol: 0.40 },
+  { id: 'vinyl-effect', name: 'Vinyl Crackle', cat: 'things', icon: 'disc', kind: 'mp3', src: 'assets/sounds/things/vinyl-effect.mp3', defVol: 0.45 },
+  { id: 'keyboard', name: 'Mechanical Keys', cat: 'things', icon: 'grid', kind: 'mp3', src: 'assets/sounds/things/keyboard.mp3', defVol: 0.40 },
+  { id: 'clock', name: 'Clock Ticking', cat: 'things', icon: 'clock', kind: 'mp3', src: 'assets/sounds/things/clock.mp3', defVol: 0.35 },
+  { id: 'singing-bowl', name: 'Singing Bowl', cat: 'things', icon: 'bell', kind: 'mp3', src: 'assets/sounds/things/singing-bowl.mp3', defVol: 0.40 },
 
   // Animals
-  { id: 'birds', name: 'Forest Birds', cat: 'animals', icon: '🐦', kind: 'mp3', src: 'assets/sounds/animals/birds.mp3', defVol: 0.45 },
-  { id: 'crickets', name: 'Night Crickets', cat: 'animals', icon: '🦗', kind: 'mp3', src: 'assets/sounds/animals/crickets.mp3', defVol: 0.40 },
-  { id: 'cat-purring', name: 'Cat Purring', cat: 'animals', icon: '🐈', kind: 'mp3', src: 'assets/sounds/animals/cat-purring.mp3', defVol: 0.55 },
-  { id: 'owl', name: 'Night Owl', cat: 'animals', icon: '🦉', kind: 'mp3', src: 'assets/sounds/animals/owl.mp3', defVol: 0.40 }
+  { id: 'birds', name: 'Forest Birds', cat: 'animals', icon: 'feather', kind: 'mp3', src: 'assets/sounds/animals/birds.mp3', defVol: 0.45 },
+  { id: 'crickets', name: 'Night Crickets', cat: 'animals', icon: 'moon', kind: 'mp3', src: 'assets/sounds/animals/crickets.mp3', defVol: 0.40 },
+  { id: 'cat-purring', name: 'Cat Purring', cat: 'animals', icon: 'feather', kind: 'mp3', src: 'assets/sounds/animals/cat-purring.mp3', defVol: 0.55 },
+  { id: 'owl', name: 'Night Owl', cat: 'animals', icon: 'moon', kind: 'mp3', src: 'assets/sounds/animals/owl.mp3', defVol: 0.40 }
 ];
 
 const AMBIENT_PRESETS = [
-  { id: 'rainy-cafe', name: 'Rainy Cafe', icon: '☕', mix: { 'rain-on-window': 0.65, 'cafe': 0.40, 'vinyl-effect': 0.25 } },
-  { id: 'cozy-campfire', name: 'Cozy Campfire', icon: '🔥', mix: { 'campfire': 0.65, 'crickets': 0.35, 'wind-in-trees': 0.30 } },
-  { id: 'deep-focus', name: 'Deep Focus', icon: '🧠', mix: { 'brown': 0.45, 'binaural-alpha': 0.35, 'rain-on-leaves': 0.40 } },
-  { id: 'night-train', name: 'Night Train', icon: '🚆', mix: { 'inside-a-train': 0.55, 'rain-on-window': 0.50, 'thunder': 0.30 } },
-  { id: 'ocean-breeze', name: 'Ocean Breeze', icon: '🌊', mix: { 'waves': 0.65, 'wind-in-trees': 0.25, 'birds': 0.30 } }
+  { id: 'rainy-cafe', name: 'Rainy Cafe', icon: 'cup', mix: { 'rain-on-window': 0.65, 'cafe': 0.40, 'vinyl-effect': 0.25 } },
+  { id: 'cozy-campfire', name: 'Cozy Campfire', icon: 'flame', mix: { 'campfire': 0.65, 'crickets': 0.35, 'wind-in-trees': 0.30 } },
+  { id: 'deep-focus', name: 'Deep Focus', icon: 'pulse', mix: { 'brown': 0.45, 'binaural-alpha': 0.35, 'rain-on-leaves': 0.40 } },
+  { id: 'night-train', name: 'Night Train', icon: 'train', mix: { 'inside-a-train': 0.55, 'rain-on-window': 0.50, 'thunder': 0.30 } },
+  { id: 'ocean-breeze', name: 'Ocean Breeze', icon: 'wave', mix: { 'waves': 0.65, 'wind-in-trees': 0.25, 'birds': 0.30 } }
 ];
 
 // Dedicated Ambient Audio Engine State (independent of st.pc so soundscapes survive station switches)
@@ -297,8 +297,8 @@ function syncQuickNoisePills() {
     document.querySelectorAll('[data-nz]').forEach(b => {
       const match = b.dataset.nz === activeColor;
       b.className = match
-        ? 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white/25 dark:text-white border border-slate-900 dark:border-white/35 shadow-sm transition-all cursor-pointer'
-        : 'px-3 py-1 rounded-full text-xs font-medium bg-white/40 hover:bg-white/70 text-slate-600 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-white/70 border border-slate-900/5 dark:border-white/10 transition-all cursor-pointer';
+        ? 'px-3.5 min-h-[36px] rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all'
+        : 'studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-600 dark:text-white/75';
     });
   }
 }

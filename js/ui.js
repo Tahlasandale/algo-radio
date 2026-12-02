@@ -1,7 +1,87 @@
 /**
- * Algo Radio - Liquid Glass UI Controller, Visualizer & Moodist Ambient UI
+ * Algo Radio - Studio Hi-Fi Minimal UI Controller, Dynamic Accent, Visualizer & Ambient UI
  */
 const $ = id => document.getElementById(id);
+
+// ---- Crisp 1.5px Stroke SVG Icon Library (Zero Emojis) ----
+const ICON_PATHS = {
+  house: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  techno: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  trance: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2"/>',
+  lofi: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M8 14h8"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  wave: '<path d="M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>',
+  pulse: '<path d="M3 12h3l2-6 4 12 3-8 2 2h4"/>',
+  rain: '<path d="M4 14.5A4.5 4.5 0 018.5 10h.5a5 5 0 019.6 1.5A3.5 3.5 0 0118 18H7m2 2l-1 3m5-3l-1 3m5-3l-1 3"/>',
+  leaf: '<path d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  pin: '<path d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+  disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  feather: '<path d="M20.24 12.24a6 6 0 00-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8L2 22"/><path d="M17.5 15H9"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  flame: '<path d="M12 2c.5 4-3 6-3 10a5 5 0 0010 0c0-3-2-5-3-7-1 2-2 2.5-4 2.5 0-2 0-3.5 0-5.5z"/>',
+  wind: '<path d="M17.7 7.7a2.5 2.5 0 111.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1111 8H2"/><path d="M12.6 19.4A2 2 0 1014 16H2"/>',
+  drop: '<path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>',
+  cup: '<path d="M17 8h1a4 4 0 110 8h-1"/><path d="M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4Z"/><path d="M6 2v3m4-3v3m4-3v3"/>',
+  moon: '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>',
+  train: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4m10-4l2 4"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>',
+  plane: '<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bell: '<path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>'
+};
+
+function svgIcon(name, cls = 'w-3.5 h-3.5') {
+  const path = ICON_PATHS[name] || ICON_PATHS.disc;
+  return `<svg class="${cls} flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+}
+
+// ---- Dynamic Family Accent (--accent) ----
+function hexToRgba(hex, alpha) {
+  const clean = (hex || '#f59e0b').replace('#', '');
+  const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function applyFamilyAccent(fam) {
+  const meta = (typeof FAMILY_META !== 'undefined' && FAMILY_META[fam]) || { color: '#f59e0b' };
+  const color = meta.color || '#f59e0b';
+  if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--accent', color);
+    rootStyle.setProperty('--accent-soft', hexToRgba(color, 0.14));
+    rootStyle.setProperty('--accent-border', hexToRgba(color, 0.45));
+  }
+}
+
+// ---- Light / Dark Theme Toggle ----
+function toggleTheme() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const html = document.documentElement;
+  const isDark = html.classList ? html.classList.toggle('dark') : false;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem('algoRadioTheme', isDark ? 'dark' : 'light');
+  } catch (e) {}
+}
+
+// ---- Live Tabbed Drawer (Variations / Ambiance / History) ----
+function switchLiveTab(tab) {
+  const tabs = ['variations', 'ambiance', 'history'];
+  tabs.forEach(t => {
+    const panel = $('tab-panel-' + t);
+    const btn = $('tab-btn-' + t);
+    const active = t === tab;
+    if (panel) {
+      if (active) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', '');
+    }
+    if (btn) {
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.className = active
+        ? 'flex-1 min-h-[38px] rounded-xl text-xs font-semibold transition-all bg-white dark:bg-[#111318] text-slate-900 dark:text-white shadow-sm'
+        : 'flex-1 min-h-[38px] rounded-xl text-xs font-medium transition-all text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white';
+    }
+  });
+}
 
 let toastTimer = null;
 function showToast(text, duration = 3000) {
@@ -84,7 +164,7 @@ function drawVisualizerFrame() {
 
   g2.clearRect(0, 0, w, h);
   const fam = (st.cur && st.cur.info && st.cur.info.fam) || currentSelectedFamily || 'House';
-  const color = (FAMILY_META[fam] && FAMILY_META[fam].color) || '#38bdf8';
+  const color = (FAMILY_META[fam] && FAMILY_META[fam].color) || '#f59e0b';
 
   const bars = Math.min(40, vizBins.length);
   const gap = 3;
@@ -135,8 +215,8 @@ function updateLiveStylePills(fam, activeName) {
   const autoBtn = document.createElement('button');
   autoBtn.type = 'button';
   autoBtn.className = isAutoMix
-    ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sky-600 text-white border border-sky-500 shadow-sm transition-all cursor-pointer'
-    : 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/20 transition-all cursor-pointer';
+    ? 'px-3.5 min-h-[36px] rounded-full text-xs font-semibold border transition-all accent-chip-active'
+    : 'studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-700 dark:text-white/80';
   autoBtn.textContent = 'Auto-Mix ' + currentFam;
   autoBtn.title = 'Automatically vary between all ' + currentFam + ' styles on each track';
   autoBtn.onclick = () => {
@@ -150,8 +230,8 @@ function updateLiveStylePills(fam, activeName) {
     b.type = 'button';
     const isCur = !isAutoMix && (activeName ? s.name === activeName : st.want === s.name);
     b.className = isCur
-      ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white/25 dark:text-white border border-slate-900 dark:border-white/35 shadow-sm transition-all cursor-pointer'
-      : 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/50 hover:bg-white/80 text-slate-700 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] dark:text-white/75 border border-slate-900/10 dark:border-white/10 transition-all cursor-pointer';
+      ? 'px-3.5 min-h-[36px] rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all'
+      : 'studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-700 dark:text-white/75';
 
     b.textContent = s.name;
     b.title = s.sig + ' (' + s.bpm[0] + '-' + s.bpm[1] + ' BPM)';
@@ -160,14 +240,14 @@ function updateLiveStylePills(fam, activeName) {
       else {
         st.want = s.name;
         updateLiveStylePills(currentFam, s.name);
-        showToast('Next track queued: "' + s.name + '"');
+        showToast('Next track queued: ' + s.name);
       }
     };
     container.append(b);
   });
 }
 
-// ---- Custom Liquid Glass Style Selector (Setup Screen) ----
+// ---- Custom Style Selector (Setup Screen) ----
 let currentSelectedFamily = 'House';
 
 function initCustomStylePicker() {
@@ -188,14 +268,14 @@ function renderStyleOptions(fam) {
   const isAuto = st.want === autoWant;
   const autoCard = document.createElement('button');
   autoCard.type = 'button';
-  autoCard.className = 'w-full text-left p-3.5 rounded-2xl transition-all cursor-pointer border ' +
+  autoCard.className = 'w-full text-left p-3.5 rounded-2xl transition-all border ' +
     (isAuto
-      ? 'bg-sky-500/15 dark:bg-sky-500/20 border-sky-500/50 shadow-sm'
-      : 'bg-white/40 hover:bg-white/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border-slate-900/5 dark:border-white/10');
+      ? 'accent-chip-active'
+      : 'studio-panel hover:border-slate-900/20 dark:hover:border-white/20');
   autoCard.innerHTML = `
     <div class="flex items-center justify-between gap-2">
-      <span class="font-sans font-semibold text-sm text-sky-700 dark:text-sky-300">Auto-Mix ${fam}</span>
-      <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">
+      <span class="font-sans font-semibold text-sm ${isAuto ? 'accent-text' : 'text-slate-900 dark:text-white'}">Auto-Mix ${fam}</span>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/70">
         SHUFFLE
       </span>
     </div>
@@ -217,14 +297,14 @@ function renderStyleOptions(fam) {
     const isSelected = st.want === s.name;
 
     card.type = 'button';
-    card.className = 'w-full text-left p-3.5 rounded-2xl transition-all cursor-pointer border ' +
+    card.className = 'w-full text-left p-3.5 rounded-2xl transition-all border ' +
       (isSelected
-        ? 'bg-slate-900/10 dark:bg-white/15 border-slate-900/30 dark:border-white/35 shadow-sm'
-        : 'bg-white/40 hover:bg-white/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border-slate-900/5 dark:border-white/10');
+        ? 'accent-chip-active'
+        : 'studio-panel hover:border-slate-900/20 dark:hover:border-white/20');
 
     card.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="font-sans font-semibold text-sm text-slate-900 dark:text-white">${s.name}</span>
+        <span class="font-sans font-semibold text-sm ${isSelected ? 'accent-text' : 'text-slate-900 dark:text-white'}">${s.name}</span>
         <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900/5 dark:bg-white/10 text-slate-600 dark:text-white/70">
           ${s.bpm[0]}-${s.bpm[1]} BPM
         </span>
@@ -251,6 +331,7 @@ function renderStyleOptions(fam) {
 
 function updateSetupSignature(s, famOverride) {
   const fam = (s && s.fam) || famOverride || currentSelectedFamily || 'House';
+  applyFamilyAccent(fam);
   const sigElem = $('sig');
   if (sigElem) {
     sigElem.textContent = s ? s.sig : ('Dynamic Auto-Mix across all ' + fam + ' sub-styles on every new track.');
@@ -277,20 +358,21 @@ function initFamilyPills() {
     const isDefault = f === currentSelectedFamily;
 
     b.className = isDefault
-      ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md transition-all cursor-pointer flex items-center gap-1.5'
-      : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/60 hover:bg-white/90 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white/80 border border-slate-900/10 dark:border-white/10 transition-all cursor-pointer flex items-center gap-1.5';
+      ? 'px-4 min-h-[40px] rounded-full text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all flex items-center gap-2'
+      : 'studio-pill px-4 min-h-[40px] rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-white/80 flex items-center gap-2';
 
-    b.innerHTML = `<span>${meta.icon}</span> <span>${f}</span>`;
+    b.innerHTML = `${svgIcon(meta.icon, 'w-3.5 h-3.5')}<span>${f}</span>`;
 
     b.onclick = () => {
       currentSelectedFamily = f;
       Array.from(famsContainer.children).forEach(child => {
-        child.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/60 hover:bg-white/90 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white/80 border border-slate-900/10 dark:border-white/10 transition-all cursor-pointer flex items-center gap-1.5';
+        child.className = 'studio-pill px-4 min-h-[40px] rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-white/80 flex items-center gap-2';
       });
-      b.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md transition-all cursor-pointer flex items-center gap-1.5';
+      b.className = 'px-4 min-h-[40px] rounded-full text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all flex items-center gap-2';
 
       const firstStyle = STYLES.find(s => s.fam === f);
       if (firstStyle) st.want = firstStyle.name;
+      applyFamilyAccent(f);
       renderStyleOptions(f);
       updateVinylArtwork(f);
       if (typeof savePrefs === 'function') savePrefs();
@@ -313,8 +395,8 @@ function initNoisePills() {
       b.dataset.nz = t;
       b.textContent = n;
       b.className = t === 'off'
-        ? 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white/25 dark:text-white border border-slate-900 dark:border-white/35 shadow-sm transition-all cursor-pointer'
-        : 'px-3 py-1 rounded-full text-xs font-medium bg-white/40 hover:bg-white/70 text-slate-600 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-white/70 border border-slate-900/5 dark:border-white/10 transition-all cursor-pointer';
+        ? 'px-3.5 min-h-[36px] rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all'
+        : 'studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-600 dark:text-white/75';
       b.onclick = () => setNoise(t);
       c.append(b);
     });
@@ -331,8 +413,8 @@ function renderAmbientPresets() {
   AMBIENT_PRESETS.forEach(p => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-white/55 hover:bg-white/85 text-slate-700 dark:bg-white/[0.06] dark:hover:bg-white/[0.14] dark:text-white/85 border border-slate-900/10 dark:border-white/10 transition-all cursor-pointer flex items-center gap-1.5';
-    b.innerHTML = `<span>${p.icon}</span><span>${p.name}</span>`;
+    b.className = 'studio-pill flex-shrink-0 px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-700 dark:text-white/85 flex items-center gap-1.5';
+    b.innerHTML = `${svgIcon(p.icon, 'w-3.5 h-3.5')}<span>${p.name}</span>`;
     b.onclick = () => applyAmbientPreset(p.id);
     host.append(b);
   });
@@ -347,9 +429,9 @@ function renderAmbientCats() {
     b.type = 'button';
     const isAct = c.id === currentAmbientCat;
     b.className = isAct
-      ? 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm transition-all cursor-pointer flex items-center gap-1'
-      : 'px-3 py-1 rounded-full text-xs font-medium bg-white/45 hover:bg-white/75 text-slate-600 dark:bg-white/[0.05] dark:hover:bg-white/[0.12] dark:text-white/75 border border-slate-900/5 dark:border-white/10 transition-all cursor-pointer flex items-center gap-1';
-    b.innerHTML = `<span>${c.icon}</span><span>${c.label}</span>`;
+      ? 'px-3.5 min-h-[36px] rounded-full text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all flex items-center gap-1.5'
+      : 'studio-pill px-3.5 min-h-[36px] rounded-full text-xs font-medium text-slate-600 dark:text-white/75 flex items-center gap-1.5';
+    b.innerHTML = `${svgIcon(c.icon, 'w-3.5 h-3.5')}<span>${c.label}</span>`;
     b.onclick = () => {
       currentAmbientCat = c.id;
       renderAmbientCats();
@@ -372,17 +454,17 @@ function renderAmbientGrid(catOverride) {
   list.forEach(item => {
     const active = typeof ambientActive !== 'undefined' && ambientActive[item.id];
     const tile = document.createElement('div');
-    tile.className = 'ambient-tile rounded-2xl p-3 flex flex-col justify-between gap-2 cursor-pointer select-none ' + (active ? 'ambient-tile-active' : '');
+    tile.className = 'ambient-tile rounded-2xl p-3 flex flex-col justify-between gap-2 cursor-pointer select-none min-h-[52px] ' + (active ? 'ambient-tile-active' : '');
     tile.onclick = () => toggleAmbientSound(item.id);
 
     const top = document.createElement('div');
     top.className = 'flex items-center justify-between gap-2';
     top.innerHTML = `
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-base flex-shrink-0">${item.icon}</span>
+      <div class="flex items-center gap-2 min-w-0 ${active ? 'accent-text' : 'text-slate-600 dark:text-white/70'}">
+        ${svgIcon(item.icon, 'w-4 h-4')}
         <span class="text-xs font-semibold text-slate-800 dark:text-white/90 truncate">${item.name}</span>
       </div>
-      <span class="w-2 h-2 rounded-full flex-shrink-0 ${active ? 'bg-sky-500 animate-pulse' : 'bg-slate-400/30'}"></span>
+      <span class="w-2 h-2 rounded-full flex-shrink-0 ${active ? 'accent-bg animate-pulse' : 'bg-slate-400/30'}"></span>
     `;
     tile.append(top);
 
@@ -433,7 +515,7 @@ function toggleAmbientPanel(forceOpen) {
   if (shouldOpen) {
     body.removeAttribute('hidden');
     if (btn) {
-      btn.textContent = 'Collapse ↑';
+      btn.textContent = 'Collapse';
       btn.setAttribute('aria-expanded', 'true');
     }
     if (forceOpen === true && typeof body.scrollIntoView === 'function') {
@@ -442,7 +524,7 @@ function toggleAmbientPanel(forceOpen) {
   } else {
     body.setAttribute('hidden', '');
     if (btn) {
-      btn.textContent = 'Expand ↓';
+      btn.textContent = 'Expand';
       btn.setAttribute('aria-expanded', 'false');
     }
   }
@@ -489,11 +571,11 @@ function toggleSetupView() {
   if (isSetupHidden) {
     setup.removeAttribute('hidden');
     liveEl.setAttribute('hidden', '');
-    if (switchBtn) switchBtn.textContent = 'Back to live player →';
+    if (switchBtn) switchBtn.textContent = 'Back to Player';
   } else {
     setup.setAttribute('hidden', '');
     liveEl.removeAttribute('hidden');
-    if (switchBtn) switchBtn.textContent = 'Change station ↺';
+    if (switchBtn) switchBtn.textContent = 'Stations';
   }
 }
 
@@ -501,4 +583,6 @@ if (typeof window !== 'undefined') {
   window.toggleAmbientPanel = toggleAmbientPanel;
   window.copyShareLink = copyShareLink;
   window.copyCurrentSeedLink = copyCurrentSeedLink;
+  window.switchLiveTab = switchLiveTab;
+  window.toggleTheme = toggleTheme;
 }
