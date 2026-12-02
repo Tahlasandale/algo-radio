@@ -308,19 +308,24 @@
           </div>
         </div>
 
-        <!-- Live Session Recording / Export Card -->
+        <!-- Live Session Recording / Export Card (Optional, Off by Default) -->
         <div class="liquid-glass-pill rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-white/30"></span>
             <span id="rec" class="text-xs font-mono text-slate-600 dark:text-white/75">
-              Live recording: 0:00 · 0 KB
+              Session recording: Off (0% CPU)
             </span>
           </div>
 
-          <div id="end" class="hidden">
-            <a id="dl" href="#" download class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 shadow-sm transition-all">
-              Download session
-            </a>
+          <div class="flex items-center gap-2">
+            <button id="rec-toggle" type="button" onclick="toggleRecording()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all cursor-pointer">
+              Record
+            </button>
+            <div id="end" class="hidden">
+              <a id="dl" href="#" download class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 shadow-sm transition-all">
+                Download session
+              </a>
+            </div>
           </div>
         </div>
 
@@ -389,7 +394,6 @@
   </div>
 
   <!-- Modular Scripts Architecture -->
-  <script src="js/vendor/lame.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/styles-data.js"></script>
   <script src="js/generator.js"></script>

@@ -96,6 +96,7 @@ class MockAudioContext {
   createChannelMerger() { return new StrictMockAudioNode('ChannelMerger'); }
   createChannelSplitter() { return new StrictMockAudioNode('ChannelSplitter'); }
   createScriptProcessor() { return new StrictMockAudioNode('ScriptProcessor'); }
+  createMediaStreamDestination() { const d = new StrictMockAudioNode('MediaStreamDest'); d.stream = {}; return d; }
   createBuffer(channels, length, rate) {
     const ch = Array.from({ length: channels }, () => new Float32Array(length));
     return {
@@ -278,18 +279,28 @@ if (Math.abs(delayL - expectedDelay) > 0.001 || delayL < 0.1) {
 }
 console.log(`✓ Live start() succeeded with strict routing & tempo-synced delay (${delayL.toFixed(3)}s)`);
 
-// Verify skip() reschedules st.next immediately instead of silence
-vm.runInContext(`
-  st.pc.currentTime = 10.0;
-  st.next = { buf: st.pc.createBuffer(2, 44100, 44100), start: 60.0, dur: 40.0, src: st.pc.createBufferSource(), gain: st.pc.createGain(), info: { fam: 'Techno', style: 'Dub techno', key: 'C minor', bpm: 120, seed: 9999 } };
-  skip();
-`, context);
-const newStart = vm.runInContext('st.next.start', context);
-if (Math.abs(newStart - 10.08) > 0.02) {
-  console.error(`✗ skip() failed to reschedule st.next immediately: start=${newStart}`);
+// Verify zero redundant AnalyserNodes in deck graph & lightweight 0.85s reverb IR
+const hasRedundantTaps = vm.runInContext('Object.keys(N.tap || {}).length', context);
+const irSeconds = vm.runInContext('N.rev.buffer.length / N.rev.buffer.sampleRate', context);
+if (hasRedundantTaps !== 0 || irSeconds > 0.95) {
+  console.error(`✗ Expected 0 redundant analyser taps & <=0.95s IR, got taps=${hasRedundantTaps}, ir=${irSeconds.toFixed(2)}s`);
   process.exit(1);
 }
-console.log(`✓ skip() immediately crossfaded pre-rendered next track (start=${newStart.toFixed(2)}s)`);
+console.log(`✓ Zero redundant AnalyserNodes & lightweight ${irSeconds.toFixed(2)}s reverb IR verified`);
+
+// Verify skip() immediately crossfades to pre-composed st.next via Dual-Deck live engine
+vm.runInContext(`
+  st.pc.currentTime = 10.0;
+  st.next = composeSync('Peak-time techno', 4242);
+  skip();
+`, context);
+const curAfterSkip = vm.runInContext('st.cur && st.cur.info && st.cur.info.seed', context);
+const newStart = vm.runInContext('st.cur && st.cur.start', context);
+if (curAfterSkip !== 4242 || Math.abs(newStart - 10.05) > 0.03) {
+  console.error(`✗ skip() failed to crossfade immediately to pre-composed Dual-Deck: seed=${curAfterSkip}, start=${newStart}`);
+  process.exit(1);
+}
+console.log(`✓ skip() immediately crossfaded to Dual-Deck #${curAfterSkip} (start=${newStart.toFixed(2)}s)`);
 
 // Verify requestStyleChange() invalidates queued st.next
 vm.runInContext("requestStyleChange('Peak-time techno');", context);

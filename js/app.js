@@ -1,5 +1,5 @@
 /**
- * Algo Radio - Application State, Playback Loop, Queue & Transport (Optimized P0+P2)
+ * Algo Radio - Application State, Dual-Deck Live Transport & Optional MediaRecorder
  */
 const PREFS_KEY = 'algoRadioPrefs_v2';
 
@@ -10,7 +10,7 @@ const st = {
   busy: false,
   want: 'Classic house',
   cur: null,
-  next: null,
+  next: null,       // Pre-composed lightweight track plan from Web Worker
   liveT: null,
   pc: null,
   mainGain: null,
@@ -57,146 +57,137 @@ function loadPrefs() {
   }
 }
 
-// ---- recording & encoding ----
-let mp3 = null, parts = [], wav = [], carry = null, encQ = Promise.resolve(), recSec = 0, recBytes = 0, useWav = false;
+// ---- Optional Native MediaRecorder (Zero Main-Thread Overhead, Off by Default) ----
+const rec = {
+  active: false,
+  dest: null,
+  recorder: null,
+  chunks: [],
+  bytes: 0,
+  startedAt: 0,
+  blobUrl: null,
+  mime: 'audio/webm'
+};
+
+function pickRecorderMime() {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  for (const m of candidates) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
+  }
+  return '';
+}
+
+function updateRecUI() {
+  const recElem = $('rec');
+  const dot = $('rec-dot');
+  const btn = $('rec-toggle');
+  if (rec.active) {
+    const sec = Math.max(0, (Date.now() - rec.startedAt) / 1000);
+    const kb = Math.round(rec.bytes / 1024);
+    const sz = kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+    if (recElem) recElem.textContent = 'Recording: ' + fmt(sec) + ' · ' + sz;
+    if (dot) { dot.classList.remove('bg-slate-400', 'dark:bg-white/30'); dot.classList.add('bg-rose-500', 'animate-pulse'); }
+    if (btn) btn.textContent = 'Stop Rec';
+  } else {
+    if (recElem) recElem.textContent = rec.bytes > 0 ? 'Recording ready (' + (rec.bytes > 1048576 ? (rec.bytes / 1048576).toFixed(1) + ' MB' : Math.round(rec.bytes / 1024) + ' KB') + ')' : 'Session recording: Off (0% CPU)';
+    if (dot) { dot.classList.remove('bg-rose-500', 'animate-pulse'); dot.classList.add('bg-slate-400', 'dark:bg-white/30'); }
+    if (btn) btn.textContent = 'Record';
+  }
+}
 
 function resetRecordingState() {
-  mp3 = null;
-  parts = [];
-  wav = [];
-  carry = null;
-  encQ = Promise.resolve();
-  recSec = 0;
-  recBytes = 0;
-  useWav = false;
-  const recElem = $('rec');
-  if (recElem) recElem.textContent = 'Live recording: 0:00 · 0 KB';
+  stopRecording(true);
+  rec.chunks = [];
+  rec.bytes = 0;
+  if (rec.blobUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+    try { URL.revokeObjectURL(rec.blobUrl); } catch (e) {}
+  }
+  rec.blobUrl = null;
   const endCard = $('end');
   if (endCard) endCard.classList.add('hidden');
+  updateRecUI();
 }
 
-function encoder() {
-  if (mp3 || useWav) return;
-  try {
-    if (typeof lamejs !== 'undefined' && lamejs.Mp3Encoder) {
-      mp3 = new lamejs.Mp3Encoder(2, SR, 128);
-    } else {
-      useWav = true;
-    }
-  } catch (e) {
-    useWav = true;
-  }
-}
-
-function pushPcm(a, b) {
-  if (mp3) {
-    const d = mp3.encodeBuffer(a, b);
-    if (d.length) {
-      parts.push(d);
-      recBytes += d.length;
-    }
-  } else {
-    const m = new Int16Array(a.length >> 1);
-    for (let i = 0; i < m.length; i++) {
-      m[i] = (a[2 * i] + a[2 * i + 1] + b[2 * i] + b[2 * i + 1]) >> 2;
-    }
-    wav.push(m);
-    recBytes += m.length * 2;
-  }
-}
-
-async function encodeTrack(T, played, natural) {
-  encoder();
-  const buf = T.buf, n = Math.min(buf.length, Math.max(0, Math.round(played * SR)));
-  if (n < SR / 2) {
-    carry = null;
+function startRecording() {
+  if (rec.active || !st.on || !st.pc || !st.mainGain) return;
+  if (typeof MediaRecorder === 'undefined' || typeof st.pc.createMediaStreamDestination !== 'function') {
+    showToast('Recording not supported in this browser');
     return;
   }
-  const l = buf.getChannelData(0).slice(0, n), r = buf.getChannelData(1).slice(0, n);
-  if (carry) {
-    const m = Math.min(n, carry.l.length);
-    for (let i = 0; i < m; i++) {
-      l[i] += carry.l[i];
-      r[i] += carry.r[i];
+  try {
+    if (rec.blobUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+      try { URL.revokeObjectURL(rec.blobUrl); } catch (e) {}
+      rec.blobUrl = null;
     }
+    const endCard = $('end');
+    if (endCard) endCard.classList.add('hidden');
+
+    rec.dest = st.pc.createMediaStreamDestination();
+    st.mainGain.connect(rec.dest);
+    const mime = pickRecorderMime();
+    rec.mime = mime || 'audio/webm';
+    rec.chunks = [];
+    rec.bytes = 0;
+    rec.startedAt = Date.now();
+
+    const opts = mime ? { mimeType: mime } : undefined;
+    rec.recorder = new MediaRecorder(rec.dest.stream, opts);
+    rec.recorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) {
+        rec.chunks.push(e.data);
+        rec.bytes += e.data.size;
+      }
+    };
+    rec.recorder.onstop = () => {
+      if (rec.chunks.length > 0 && typeof Blob !== 'undefined') {
+        const blob = new Blob(rec.chunks, { type: rec.mime });
+        rec.bytes = blob.size;
+        const ext = rec.mime.includes('mp4') ? 'm4a' : (rec.mime.includes('ogg') ? 'ogg' : 'webm');
+        const url = URL.createObjectURL(blob);
+        rec.blobUrl = url;
+        const ec = $('end');
+        if (ec) ec.classList.remove('hidden');
+        const dl = $('dl');
+        if (dl) {
+          dl.href = url;
+          dl.download = 'AlgoRadio_Session_' + (new Date().toISOString().slice(0, 10)) + '.' + ext;
+          dl.textContent = 'Download (' + (blob.size > 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.round(blob.size / 1024) + ' KB') + ')';
+        }
+      }
+      updateRecUI();
+    };
+    rec.recorder.start(1000);
+    rec.active = true;
+    updateRecUI();
+    showToast('Recording started');
+  } catch (e) {
+    console.error('MediaRecorder start failed:', e);
+    showToast('Could not start recording');
   }
-  if (T.fadeIn) {
-    const f = Math.min(n, Math.floor(0.5 * SR));
-    for (let i = 0; i < f; i++) {
-      l[i] *= i / f;
-      r[i] *= i / f;
-    }
-  }
-  if (natural && buf.length > n) {
-    const e = Math.min(buf.length, n + Math.floor(TAIL * SR));
-    if (e > n) {
-      carry = { l: buf.getChannelData(0).slice(n, e), r: buf.getChannelData(1).slice(n, e) };
-    } else carry = null;
-  } else {
-    const f = Math.min(n, Math.floor(FADE * SR));
-    for (let i = 0; i < f; i++) {
-      const g = 1 - i / f;
-      l[n - 1 - i] *= g;
-      r[n - 1 - i] *= g;
-    }
-    carry = null;
-  }
-  const CHUNK = 8192;
-  for (let i = 0; i < n; i += CHUNK) {
-    const end = Math.min(n, i + CHUNK), len = end - i;
-    const a = new Int16Array(len), b = new Int16Array(len);
-    for (let j = 0; j < len; j++) {
-      a[j] = Math.max(-32768, Math.min(32767, l[i + j] * 32767));
-      b[j] = Math.max(-32768, Math.min(32767, r[i + j] * 32767));
-    }
-    pushPcm(a, b);
-  }
-  recSec += n / SR;
-  const kb = Math.round(recBytes / 1024);
-  const recElem = $('rec');
-  if (recElem) recElem.textContent = 'Live recording: ' + fmt(recSec) + ' · ' + (kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB');
-  await sleep(0);
 }
 
-function wavBlob(pcm, sr) {
-  let len = 0;
-  for (const p of pcm) len += p.length;
-  const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
-  const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  s(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); s(8, 'WAVE'); s(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  s(36, 'data'); v.setUint32(40, len * 2, true);
-  let off = 44;
-  for (const p of pcm) {
-    for (let i = 0; i < p.length; i++) {
-      v.setInt16(off, p[i], true);
-      off += 2;
-    }
+function stopRecording(silent) {
+  if (!rec.active) return;
+  rec.active = false;
+  try {
+    if (rec.recorder && rec.recorder.state !== 'inactive') rec.recorder.stop();
+  } catch (e) {}
+  if (rec.dest && st.mainGain) {
+    try { st.mainGain.disconnect(rec.dest); } catch (e) {}
   }
-  return new Blob([buf], { type: 'audio/wav' });
+  rec.dest = null;
+  rec.recorder = null;
+  updateRecUI();
+  if (!silent) showToast('Recording stopped — ready to download');
 }
 
-// ---- Stream Queue & Pump ----
-function schedule(T, when, fadeIn) {
-  const p = st.pc, src = p.createBufferSource();
-  src.buffer = T.buf;
-  const g = p.createGain();
-  src.connect(g);
-  g.connect(st.mainGain);
-  T.src = src;
-  T.gain = g;
-  T.start = when;
-  T.fadeIn = fadeIn;
-  if (fadeIn) {
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(1, when + 0.5);
-  } else {
-    g.gain.setValueAtTime(1, when);
-  }
-  src.start(when);
+function toggleRecording() {
+  if (rec.active) stopRecording(false);
+  else startRecording();
 }
 
+// ---- History & Announcements ----
 function appendHistoryRow(c, played) {
   const log = $('log');
   if (!log || !c || !c.info) return;
@@ -246,58 +237,51 @@ function endTrack(c) {
   c.done = true;
   const p = st.pc, now = p ? p.currentTime : 0;
   const played = c.cut != null ? Math.max(0, c.cut - c.start) : Math.min(c.dur, Math.max(0, now - c.start));
-  const natural = c.cut == null && played >= c.dur - 0.2;
-
-  if (c.live) {
-    c.played = played;
-    c.pend = true;
-    c.capEnd = c.cut != null ? c.cut : (c.start + c.dur);
-    if (p && now >= c.capEnd) finalizeLive(c);
-  } else {
-    encQ = encQ.then(() => encodeTrack(c, played, natural)).catch(console.error);
-  }
-
   appendHistoryRow(c, played);
 }
 
 function cancelQueuedNext() {
-  if (st.next) {
-    try { if (st.next.src) st.next.src.stop(); } catch (e) {}
-    try { if (st.next.gain) st.next.gain.disconnect(); } catch (e) {}
-    st.next = null;
-  }
+  st.next = null;
 }
 
+// ---- Dual-Deck Queue & Pump (Background Web Worker Composition) ----
 function pump(fixedSeed) {
   if (!st.on || st.busy || st.next) return;
   st.busy = true;
   const token = st.genToken;
   const want = st.want;
-  if (!st.cur) {
-    const np = $('np');
-    if (np) np.textContent = 'Tuning in…';
-  }
 
-  makeTrack(want, null, fixedSeed).then(T => {
+  composeTrackAsync(want, fixedSeed).then(composed => {
     if (!st.on || token !== st.genToken) return;
     st.busy = false;
     st.errs = 0;
-    const now = st.pc.currentTime, c = st.cur;
-    const free = c ? (c.cut != null ? Math.max(now + 0.08, c.cut - 0.5) : c.start + c.dur) : now + 0.15;
-    const when = Math.max(now + 0.08, free);
-    T.sk = !!(c && c.cut != null);
-    schedule(T, when, T.sk);
-    st.next = T;
+    st.next = composed;
     const nextElem = $('next');
-    if (!c && nextElem) nextElem.textContent = 'Next track is ready.';
+    if (nextElem) nextElem.textContent = 'Next track ready (' + composed.info.style + ')';
   }).catch(e => {
     if (token === st.genToken) st.busy = false;
-    console.error('Track generation error:', e);
+    console.error('Track composition error:', e);
     if (st.on && ++st.errs >= 3) {
       msg('Generation failed: ' + (e && e.message || e));
       stopRadio(false);
     }
   });
+}
+
+function transitionToComposed(composed, fadeIn) {
+  if (!st.on || !st.pc || !composed) return null;
+  const prev = st.cur;
+  if (prev) {
+    fadeOutDeck(prev, FADE);
+    endTrack(prev);
+  }
+  const now = st.pc.currentTime;
+  const deck = launchLiveDeck(composed, now + 0.05, fadeIn !== false);
+  st.cur = deck;
+  st.liveT = deck;
+  st.n++;
+  announce(deck);
+  return deck;
 }
 
 function requestStyleChange(newWant) {
@@ -336,26 +320,12 @@ function replaySeed(style, seed) {
 
   const token = st.genToken;
   st.busy = true;
-  makeTrack(style, null, seed).then(T => {
+  composeTrackAsync(style, seed).then(composed => {
     if (!st.on || token !== st.genToken) return;
     st.busy = false;
     st.errs = 0;
-    const now = st.pc.currentTime;
-    const c = st.cur;
-    if (c && c.cut == null) {
-      const g = c.live ? st.liveGain : c.gain;
-      if (g) {
-        g.gain.cancelScheduledValues(now);
-        g.gain.setValueAtTime(g.gain.value, now);
-        g.gain.linearRampToValueAtTime(0, now + FADE);
-      }
-      if (c.live) LIVE.ended = true;
-      else try { c.src.stop(now + FADE); } catch (e) {}
-      c.cut = now + FADE;
-    }
-    T.sk = true;
-    schedule(T, now + 0.08, true);
-    st.next = T;
+    transitionToComposed(composed, true);
+    pump();
   }).catch(err => {
     if (token === st.genToken) st.busy = false;
     console.error('Replay seed failed:', err);
@@ -393,22 +363,12 @@ function announce(T) {
 function loop() {
   if (!st.on || !st.pc) return;
   const p = st.pc, now = p.currentTime;
-
-  if (st.next && now >= st.next.start) {
-    endTrack(st.cur);
-    st.cur = st.next;
-    st.next = null;
-    st.n++;
-    announce(st.cur);
-  }
-
-  const lt = st.liveT;
-  if (lt && lt.pend && now >= lt.capEnd) finalizeLive(lt);
-
   const c = st.cur;
+
+  if (rec.active) updateRecUI();
+
   if (c) {
-    const end = c.cut != null ? c.cut : c.start + c.dur;
-    if (now >= end) endTrack(c);
+    const endAt = c.cut != null ? c.cut : (c.start + c.dur);
     const el = Math.max(0, Math.min(now - c.start, c.dur));
     const prog = $('prog');
     if (prog) prog.style.width = (el / c.dur * 100) + '%';
@@ -417,50 +377,46 @@ function loop() {
     const time = $('time');
     if (time) time.textContent = fmt(el) + ' / ' + fmt(c.dur);
 
-    if (c.done && !st.next) {
-      const np = $('np');
-      if (np) np.textContent = 'Composing next track…';
+    // Seamless Dual-Deck crossfade when current track reaches its natural end
+    if (!c._fadingOut && (now >= endAt - FADE || c.ended)) {
+      if (st.next) {
+        const queued = st.next;
+        st.next = null;
+        transitionToComposed(queued, true);
+        pump();
+      } else if (!st.busy) {
+        pump();
+      }
     }
   }
 
   const nextElem = $('next');
   if (nextElem) {
-    nextElem.textContent = st.next ? 'Next track is ready (' + st.next.info.style + ').' : (st.busy ? 'Composing next track…' : 'Playing live stream');
+    nextElem.textContent = st.next
+      ? 'Next track ready (' + st.next.info.style + ')'
+      : (st.busy ? 'Composing next track…' : 'Live streaming');
   }
 
-  if (!st.busy && !st.next && (!c || c.cut != null || !c.live || phase === 'play' || (now - c.start > 6))) {
+  // Pre-compose next track in background Web Worker (~20ms, 0 audio RAM)
+  if (!st.busy && !st.next && c && (now - c.start > 2)) {
     pump();
   }
 }
 
 function skip() {
   const c = st.cur;
-  if (!st.on || !c || c.cut != null) return;
-  const p = st.pc, now = p.currentTime, g = c.live ? st.liveGain : c.gain;
-  if (g) {
-    g.gain.cancelScheduledValues(now);
-    g.gain.setValueAtTime(g.gain.value, now);
-    g.gain.linearRampToValueAtTime(0, now + FADE);
-  }
+  if (!st.on || !c || c._fadingOut) return;
 
-  if (c.live) {
-    LIVE.ended = true;
-    c.pend = true;
-    c.capEnd = now + FADE;
-  } else {
-    try { if (c.src) c.src.stop(now + FADE); } catch (e) {}
-  }
-  c.cut = now + FADE;
-
-  // Immediate crossfade if st.next was already pre-rendered for later
-  if (st.next && st.next.buf) {
+  if (st.next) {
     const queued = st.next;
-    try { if (queued.src) queued.src.stop(); } catch (e) {}
-    try { if (queued.gain) queued.gain.disconnect(); } catch (e) {}
-    schedule(queued, now + 0.08, true);
+    st.next = null;
+    transitionToComposed(queued, true);
     showToast('Skipping to ' + queued.info.style + '…');
+    pump();
   } else {
     showToast('Skipping to next track…');
+    const composed = composeSync(st.want, null);
+    transitionToComposed(composed, true);
     pump();
   }
 }
@@ -568,7 +524,7 @@ function start(fixedSeed) {
   startVisualizer();
 
   clearInterval(st.ptimer);
-  st.ptimer = setInterval(loop, 100);
+  st.ptimer = setInterval(loop, 120);
 }
 
 function stopRadio(manual) {
@@ -576,22 +532,21 @@ function stopRadio(manual) {
   st.on = false;
   st.paused = false;
   st.genToken++;
-  LIVE.on = false;
-  LIVE.ended = true;
+
+  if (rec.active) stopRecording(true);
+
   clearInterval(st.ltimer);
+  st.ltimer = null;
   clearInterval(st.ptimer);
+  st.ptimer = null;
   stopVisualizer();
 
   updatePlayState(false);
 
-  // Finalize live Track 1 & current buffer before closing context
-  if (st.liveT && !st.liveT.finalized) {
-    st.liveT.played = st.pc ? Math.max(0, st.pc.currentTime - st.liveT.start) : 0;
-    finalizeLive(st.liveT);
-  }
-  if (st.cur && !st.cur.live && !st.cur.done) {
+  if (st.cur && !st.cur.done) {
     endTrack(st.cur);
   }
+  destroyAllDecks();
   cancelQueuedNext();
   st.cur = null;
   st.liveT = null;
@@ -615,32 +570,6 @@ function stopRadio(manual) {
     $('live').setAttribute('hidden', '');
     const switchBtn = $('switch-station-btn');
     if (switchBtn) switchBtn.textContent = 'Change station ↺';
-  }
-
-  if (recBytes > 0) {
-    encQ.then(() => {
-      let blob, ext;
-      if (mp3 && parts.length) {
-        const end = mp3.flush();
-        if (end.length) parts.push(end);
-        blob = new Blob(parts, { type: 'audio/mp3' });
-        ext = 'mp3';
-      } else if (wav.length) {
-        blob = wavBlob(wav, SR);
-        ext = 'wav';
-      }
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const endCard = $('end');
-        if (endCard) endCard.classList.remove('hidden');
-        const dl = $('dl');
-        if (dl) {
-          dl.href = url;
-          dl.download = 'AlgoRadio_Session_' + (new Date().toISOString().slice(0, 10)) + '.' + ext;
-          dl.textContent = 'Download session (' + (blob.size > 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.round(blob.size / 1024) + ' KB') + ')';
-        }
-      }
-    });
   }
 }
 
@@ -671,9 +600,10 @@ window.requestStyleChange = requestStyleChange;
 window.replaySeed = replaySeed;
 window.setMasterVol = setMasterVol;
 window.setNoiseVol = setNoiseVol;
+window.toggleRecording = toggleRecording;
 
 window.addEventListener('beforeunload', e => {
-  if (st.on && recBytes > 0) {
+  if (rec.active) {
     e.preventDefault();
     e.returnValue = '';
   }

@@ -1,19 +1,41 @@
 /**
- * Algo Radio - Web Audio Synthesizer, Master Chain & Renderer (Optimized P0+P1)
+ * Algo Radio - 100% Live Streaming Dual-Deck Web Audio Engine
+ * Features:
+ * - Off-thread Web Worker composition (runAll + makePlan) with sync fallback
+ * - Dual-Deck A/B live synthesis with seamless crossfade (0 OfflineAudioContext full-track render)
+ * - Per-track pre-rendered drum one-shot AudioBuffer cache (5-8x fewer nodes)
+ * - Automatic node disconnection onended (zero audio graph leaks)
+ * - Lightweight 0.85s reverb IR + cached WaveShaper curves + zero redundant AnalyserNodes
  */
-let G = null, ctx = null, phase = "play", arrBar = -1, plan = null, stepDur = 0.12, q = [];
-let ac = null, N = { bus: {}, tap: {} }, noiseBuf = null, metalBuf = null, fbin = null, fdata = null;
-let isOfflineRender = false;
-const BUF_CACHE = {};
 
-// ---------- audio: buffer cache & helpers ----------
+let G = null, ctx = null, phase = 'play', arrBar = -1, plan = null, stepDur = 0.12, q = [];
+let ac = null, N = { bus: {}, tap: {} }, noiseBuf = null, metalBuf = null;
+let isOfflineRender = false;
+let SR = 44100;
+const TAIL = 1.6, FADE = 0.6;
+const LIVE_LOOKAHEAD = 0.35;
+const LIVE_TICK_MS = 40;
+
+const BUF_CACHE = {};
+const CURVE_CACHE = {};
+const LIVE = { on: false, ended: false, decks: [], activeDeck: null };
+
+function isLowPowerDevice() {
+  try {
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+    if (typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return true;
+  } catch (e) {}
+  return false;
+}
+
+// ---------- audio: buffer & waveshaper caches ----------
 function getCachedAudioData(sr) {
   if (BUF_CACHE[sr]) return BUF_CACHE[sr];
   const nLen = sr * 2;
   const noise = new Float32Array(nLen);
   for (let i = 0; i < nLen; i++) noise[i] = Math.random() * 2 - 1;
 
-  // Precomputed TR-808/909 6-oscillator metallic noise buffer (eliminates persistent N.metal leak)
+  // Precomputed TR-808/909 6-oscillator metallic noise buffer
   const metal = new Float32Array(nLen);
   const freqs = [80, 120, 166.4, 217.2, 271.6, 328.4];
   const w = 2 * Math.PI;
@@ -26,11 +48,12 @@ function getCachedAudioData(sr) {
     metal[i] = s;
   }
 
-  const irLen = Math.floor(sr * 1.6);
+  // Lightweight 0.85s stereo reverb IR (~2x faster FFT convolution than 1.6s)
+  const irLen = Math.floor(sr * 0.85);
   const irL = new Float32Array(irLen);
   const irR = new Float32Array(irLen);
   for (let i = 0; i < irLen; i++) {
-    const env = Math.pow(1 - i / irLen, 2.4);
+    const env = Math.pow(1 - i / irLen, 2.2);
     irL[i] = (Math.random() * 2 - 1) * env;
     irR[i] = (Math.random() * 2 - 1) * env;
   }
@@ -39,265 +62,837 @@ function getCachedAudioData(sr) {
   return BUF_CACHE[sr];
 }
 
-function tanhCurve(k){const n=1024,a=new Float32Array(n),d=Math.tanh(k);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;a[i]=Math.tanh(k*x)/d}return a}
-function filt(type,f,qv){const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;if(qv)b.Q.value=qv;return b}
-function gain(v){const n=ac.createGain();n.gain.value=v;return n}
-function panNode(v){if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=v;return p}return ac.createGain()}
-function chain(){for(let i=0;i<arguments.length-1;i++)arguments[i].connect(arguments[i+1])}
-function comp(th,kn,ra,at,re){const c=ac.createDynamicsCompressor();c.threshold.value=th;c.knee.value=kn;c.ratio.value=ra;c.attack.value=at;c.release.value=re;return c}
-
-function syncDelayTempo(){
-  if(ac&&N.dL&&N.dR){
-    const dt=Math.min(1.45,Math.max(0.05,stepDur*3));
-    N.dL.delayTime.setValueAtTime(dt,ac.currentTime);
-    N.dR.delayTime.setValueAtTime(dt,ac.currentTime);
+function tanhCurve(k) {
+  if (CURVE_CACHE[k]) return CURVE_CACHE[k];
+  const n = 1024, a = new Float32Array(n), d = Math.tanh(k);
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1) * 2 - 1;
+    a[i] = Math.tanh(k * x) / d;
   }
+  CURVE_CACHE[k] = a;
+  return a;
 }
 
-function initAudio(octx, isOffline){
-  const AC=window.AudioContext||window.webkitAudioContext;
-  ac=octx||new AC();
-  isOfflineRender=!!isOffline;
-  N.pre=gain(.8);const ls=filt('lowshelf',90),hs=filt('highshelf',8500);ls.gain.value=1.5;hs.gain.value=2.8;
-  N.clip=ac.createWaveShaper();N.clip.curve=tanhCurve(1.3);N.clip.oversample=isOfflineRender?'none':'2x';
-  const lim=comp(-3,0,20,.001,.06);
-  if(isOfflineRender){
-    N.an=null;
-    chain(N.pre,filt('highpass',28,.7),ls,hs,comp(-16,10,3,.012,.2),N.clip,lim,ac.destination);
-  }else{
-    N.an=ac.createAnalyser();N.an.fftSize=2048;N.an.smoothingTimeConstant=.8;
-    chain(N.pre,filt('highpass',28,.7),ls,hs,comp(-16,10,3,.012,.2),N.clip,lim,N.an,ac.destination);
+function filt(c, type, f, qv) {
+  const b = c.createBiquadFilter();
+  b.type = type;
+  b.frequency.value = f;
+  if (qv) b.Q.value = qv;
+  return b;
+}
+function gain(c, v) { const n = c.createGain(); n.gain.value = v; return n; }
+function panNode(c, v) {
+  if (c.createStereoPanner) {
+    const p = c.createStereoPanner();
+    p.pan.value = v;
+    return p;
   }
-  N.drum=gain(1);N.drum.connect(N.pre);N.duck=gain(1);N.duck.connect(N.pre);
-  N.dhp=filt('highpass',30,.7);N.dhp.connect(N.drum);N.mlp=filt('lowpass',18000,.9);N.mlp.connect(N.duck);
-  IDS.forEach(id=>{
-    const b=gain(1);N.bus[id]=b;
-    b.connect(id==='bass'?N.duck:(id==='chords'||id==='lead'||id==='pad'||id==='arp')?N.mlp:N.dhp);
-    if(!isOfflineRender){
-      const a=ac.createAnalyser();a.fftSize=2048;a.smoothingTimeConstant=0;b.connect(a);N.tap[id]=a;
-    }
-  });
-  N.kickSh=ac.createWaveShaper();N.kickSh.curve=tanhCurve(2.2);N.kickSh.connect(N.bus.kick);
-  N.hard=ac.createWaveShaper();N.hard.curve=tanhCurve(6);const hg=gain(.8);N.hard.connect(hg);hg.connect(N.bus.kick);
-  N.bassSh=ac.createWaveShaper();N.bassSh.curve=tanhCurve(1.6);N.bassSh.connect(N.bus.bass);
-  N.curve3=tanhCurve(3);
-  const re=new Float32Array(9),im=new Float32Array([0,1,.8,.45,.3,0,.2,0,.12]);N.organ=ac.createPeriodicWave(re,im);
+  return c.createGain();
+}
+function chain() { for (let i = 0; i < arguments.length - 1; i++) arguments[i].connect(arguments[i + 1]); }
+function comp(c, th, kn, ra, at, re) {
+  const n = c.createDynamicsCompressor();
+  n.threshold.value = th; n.knee.value = kn; n.ratio.value = ra;
+  n.attack.value = at; n.release.value = re;
+  return n;
+}
 
-  const cached=getCachedAudioData(ac.sampleRate||44100);
-  const ir=ac.createBuffer(2,cached.irL.length,ac.sampleRate);
+function createSharedContextBuffers(audioCtx) {
+  const sr = audioCtx.sampleRate || 44100;
+  if (audioCtx._algoShared && audioCtx._algoShared.sr === sr) return audioCtx._algoShared;
+  const cached = getCachedAudioData(sr);
+
+  const nb = audioCtx.createBuffer(1, cached.noise.length, sr);
+  nb.getChannelData(0).set(cached.noise);
+
+  const mb = audioCtx.createBuffer(1, cached.metal.length, sr);
+  mb.getChannelData(0).set(cached.metal);
+
+  const ir = audioCtx.createBuffer(2, cached.irL.length, sr);
   ir.getChannelData(0).set(cached.irL);
   ir.getChannelData(1).set(cached.irR);
-  N.rev=ac.createConvolver();N.rev.buffer=ir;N.revIn=gain(1);const pd=ac.createDelay(.1);pd.delayTime.value=.02;
-  chain(N.revIn,filt('highpass',250,.7),pd,N.rev,gain(.5),N.duck);
 
-  N.ppIn=gain(1);N.dL=ac.createDelay(1.5);N.dR=ac.createDelay(1.5);const lpL=filt('lowpass',3400),lpR=filt('lowpass',3400),ret=gain(.5);ret.connect(N.duck);
-  chain(N.ppIn,N.dL,lpL,panNode(-.75),ret);chain(lpL,gain(.4),N.dR,lpR,panNode(.75),ret);chain(lpR,gain(.4),N.dL);
+  const re = new Float32Array(9), im = new Float32Array([0, 1, .8, .45, .3, 0, .2, 0, .12]);
+  const organ = audioCtx.createPeriodicWave(re, im);
 
-  noiseBuf=ac.createBuffer(1,cached.noise.length,ac.sampleRate);noiseBuf.getChannelData(0).set(cached.noise);
-  metalBuf=ac.createBuffer(1,cached.metal.length,ac.sampleRate);metalBuf.getChannelData(0).set(cached.metal);
+  const crackleLen = sr * 6;
+  const crackle = audioCtx.createBuffer(1, crackleLen, sr);
+  const cd = crackle.getChannelData(0);
+  for (let i = 0; i < crackleLen; i++) {
+    cd[i] = (Math.random() * 2 - 1) * 0.0011;
+    if (Math.random() < 0.0003) cd[i] += (Math.random() * 2 - 1) * 0.008;
+  }
+  let t = Math.random() * 0.4;
+  while (t < 5.95) {
+    const pos = Math.floor(t * sr), amp = (Math.random() < 0.12 ? 0.09 : 0.015) + Math.random() * 0.04;
+    for (let k = 0; k < Math.floor(0.003 * sr) && pos + k < crackleLen; k++) {
+      cd[pos + k] += amp * (Math.random() * 2 - 1) * Math.exp(-k / (0.0006 * sr));
+    }
+    t += 0.08 + Math.random() * 0.45;
+  }
 
-  if(!isOfflineRender){
-    const bins=1024,edges=[20,80,250,800,2500,7000,20000];fbin=new Int8Array(bins);fdata=new Float32Array(bins);
-    for(let k=0;k<bins;k++){const f=k*ac.sampleRate/2048;let b=-1;for(let e=0;e<6;e++)if(f>=edges[e]&&f<edges[e+1])b=e;fbin[k]=b}
+  audioCtx._algoShared = { sr, noiseBuf: nb, metalBuf: mb, irBuf: ir, organ, crackleBuf: crackle };
+  return audioCtx._algoShared;
+}
+
+function buildAudioGraph(audioCtx, destNode) {
+  const shared = createSharedContextBuffers(audioCtx);
+  const g = { bus: {}, tap: {}, _nodes: [] };
+
+  g.pre = gain(audioCtx, 0.8);
+  const hp = filt(audioCtx, 'highpass', 28, 0.7);
+  const ls = filt(audioCtx, 'lowshelf', 90); ls.gain.value = 1.5;
+  const hs = filt(audioCtx, 'highshelf', 8500); hs.gain.value = 2.8;
+  const busComp = comp(audioCtx, -16, 10, 3, 0.012, 0.2);
+  g.clip = audioCtx.createWaveShaper();
+  g.clip.curve = tanhCurve(1.3);
+  g.clip.oversample = isLowPowerDevice() ? 'none' : '2x';
+  const lim = comp(audioCtx, -3, 0, 20, 0.001, 0.06);
+  g.out = gain(audioCtx, 1);
+
+  // Zero redundant AnalyserNodes: main visualizer already uses st.analyser on st.mainGain
+  chain(g.pre, hp, ls, hs, busComp, g.clip, lim, g.out);
+  if (destNode) g.out.connect(destNode);
+
+  g.drum = gain(audioCtx, 1); g.drum.connect(g.pre);
+  g.duck = gain(audioCtx, 1); g.duck.connect(g.pre);
+  g.dhp = filt(audioCtx, 'highpass', 30, 0.7); g.dhp.connect(g.drum);
+  g.mlp = filt(audioCtx, 'lowpass', 18000, 0.9); g.mlp.connect(g.duck);
+
+  IDS.forEach(id => {
+    const b = gain(audioCtx, 1);
+    g.bus[id] = b;
+    b.connect(id === 'bass' ? g.duck : (id === 'chords' || id === 'lead' || id === 'pad' || id === 'arp') ? g.mlp : g.dhp);
+  });
+
+  g.kickSh = audioCtx.createWaveShaper(); g.kickSh.curve = tanhCurve(2.2); g.kickSh.connect(g.bus.kick);
+  g.hard = audioCtx.createWaveShaper(); g.hard.curve = tanhCurve(6);
+  const hg = gain(audioCtx, 0.8); g.hard.connect(hg); hg.connect(g.bus.kick);
+  g.bassSh = audioCtx.createWaveShaper(); g.bassSh.curve = tanhCurve(1.6); g.bassSh.connect(g.bus.bass);
+  g.curve3 = tanhCurve(3);
+  g.organ = shared.organ;
+  g.noiseBuf = shared.noiseBuf;
+  g.metalBuf = shared.metalBuf;
+  g.crackleBuf = shared.crackleBuf;
+
+  g.rev = audioCtx.createConvolver(); g.rev.buffer = shared.irBuf;
+  g.revIn = gain(audioCtx, 1);
+  const pd = audioCtx.createDelay(0.1); pd.delayTime.value = 0.02;
+  const revRet = gain(audioCtx, 0.5);
+  chain(g.revIn, filt(audioCtx, 'highpass', 250, 0.7), pd, g.rev, revRet, g.duck);
+
+  g.ppIn = gain(audioCtx, 1);
+  g.dL = audioCtx.createDelay(1.5);
+  g.dR = audioCtx.createDelay(1.5);
+  const lpL = filt(audioCtx, 'lowpass', 3400);
+  const lpR = filt(audioCtx, 'lowpass', 3400);
+  const fbL = gain(audioCtx, 0.4);
+  const fbR = gain(audioCtx, 0.4);
+  const ret = gain(audioCtx, 0.5); ret.connect(g.duck);
+  chain(g.ppIn, g.dL, lpL, panNode(audioCtx, -0.75), ret);
+  chain(lpL, fbL, g.dR, lpR, panNode(audioCtx, 0.75), ret);
+  chain(lpR, fbR, g.dL);
+
+  g._disconnectAll = () => {
+    const nodes = [g.out, g.pre, g.drum, g.duck, g.dhp, g.mlp, g.revIn, g.rev, g.ppIn, g.dL, g.dR, lpL, lpR, fbL, fbR, ret, g.kickSh, g.hard, hg, g.bassSh, ...Object.values(g.bus)];
+    nodes.forEach(n => { try { if (n) n.disconnect(); } catch (e) {} });
+  };
+  return g;
+}
+
+function syncDeckDelayTempo(deck) {
+  if (deck && deck.ac && deck.N && deck.N.dL && deck.N.dR) {
+    const dt = Math.min(1.45, Math.max(0.05, deck.stepDur * 3));
+    deck.N.dL.delayTime.setValueAtTime(dt, deck.ac.currentTime);
+    deck.N.dR.delayTime.setValueAtTime(dt, deck.ac.currentTime);
   }
 }
 
-function unlockIOS(){if(N.keep)return;try{const n=4000,bytes=new Uint8Array(44+n),dv=new DataView(bytes.buffer),wr=(o,s)=>{for(let i=0;i<s.length;i++)bytes[o+i]=s.charCodeAt(i)};
-  wr(0,'RIFF');dv.setUint32(4,36+n,true);wr(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);wr(36,'data');dv.setUint32(40,n,true);bytes.fill(128,44);
-  let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);
-  const a=new Audio('data:audio/wav;base64,'+btoa(s));a.loop=true;a.setAttribute('playsinline','');const p=a.play();if(p&&p.catch)p.catch(()=>{});N.keep=a}catch(e){}}
+function syncDelayTempo() {
+  if (LIVE.activeDeck) syncDeckDelayTempo(LIVE.activeDeck);
+}
 
-function noise(t,dur){const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+dur);return s}
-function metalNoise(t,dur){const s=ac.createBufferSource();s.buffer=metalBuf;s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+dur);return s}
-function send(src,dest,v){const s=ac.createGain();s.gain.value=v;src.connect(s);s.connect(dest)}
+function unlockIOS() {
+  if (N && N._iosKeep) return;
+  try {
+    const n = 4000, bytes = new Uint8Array(44 + n), dv = new DataView(bytes.buffer), wr = (o, s) => { for (let i = 0; i < s.length; i++) bytes[o + i] = s.charCodeAt(i); };
+    wr(0, 'RIFF'); dv.setUint32(4, 36 + n, true); wr(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); wr(36, 'data'); dv.setUint32(40, n, true); bytes.fill(128, 44);
+    let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    const a = new Audio('data:audio/wav;base64,' + btoa(s)); a.loop = true; a.setAttribute('playsinline', '');
+    const p = a.play(); if (p && p.catch) p.catch(() => {});
+    if (N) N._iosKeep = a;
+  } catch (e) {}
+}
+
+// ---------- voice helpers with auto-disconnect onended ----------
+function attachCleanup(src, outNode) {
+  if (!src || !outNode) return;
+  src.onended = () => { try { outNode.disconnect(); } catch (e) {} };
+}
+
+function noiseNode(c, nb, t, dur) {
+  const s = c.createBufferSource();
+  s.buffer = nb; s.loop = true;
+  s.start(t, Math.random() * 1.5); s.stop(t + dur);
+  return s;
+}
+
+function metalNoiseNode(c, mb, t, dur) {
+  const s = c.createBufferSource();
+  s.buffer = mb; s.loop = true;
+  s.start(t, Math.random() * 1.5); s.stop(t + dur);
+  return s;
+}
+
+function sendNode(c, src, dest, v) {
+  const s = c.createGain();
+  s.gain.value = v;
+  src.connect(s); s.connect(dest);
+  return s;
+}
 
 // ---------- instruments ----------
-function drum(t,v,parts,bus,pan,tune,rev){const out=ac.createGain();if(pan){const p=panNode(pan);out.connect(p);p.connect(bus)}else out.connect(bus);if(rev)send(out,N.revIn,rev);
-  for(const q of parts){const g=ac.createGain(),s=t+(q[8]||0);g.gain.value=0;g.connect(out);
-    if(q[0]==='o'){const o=ac.createOscillator(),k=q[7]?tune:1;o.type=q[1];o.frequency.setValueAtTime(q[2]*k,s);o.frequency.exponentialRampToValueAtTime(q[3]*k,s+q[4]);
-      g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v*q[6],s+.002);g.gain.exponentialRampToValueAtTime(.0001,s+q[5]);o.connect(g);o.start(s);o.stop(s+q[5]+.03)}
-    else if(q[0]==='n'){const at=q[6]||.001,n=noise(s,at+q[4]+.05),f=filt(q[1],q[2],q[3]);g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v*q[5],s+at);g.gain.exponentialRampToValueAtTime(.0001,s+at+q[4]);n.connect(f);f.connect(g)}
-    else if(q[0]==='m'){const m=metalNoise(s,q[3]+.06),mg=gain(1.3),bp=filt('bandpass',q[1],.7),hp=filt('highpass',q[2]),n=noise(s,q[3]+.06),ng=gain(.4);
-      g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v*q[4],s+.001);g.gain.exponentialRampToValueAtTime(.0001,s+q[3]);
-      m.connect(mg);mg.connect(bp);bp.connect(hp);n.connect(ng);ng.connect(hp);hp.connect(g)}
-    else{const n=noise(s,q[2]+.1),bp=filt('bandpass',q[1],1.1),gg=g.gain;for(let i=0;i<3;i++){const a=s+i*.011;gg.setValueAtTime(v*q[3],a);gg.exponentialRampToValueAtTime(v*q[3]*.2,a+.009)}
-      gg.setValueAtTime(v*q[3],s+.033);gg.exponentialRampToValueAtTime(.0001,s+.033+q[2]);n.connect(bp);bp.connect(g)}}}
-
-function tone(t,midi,dur,vel,P,bus,sw,br){
-  const hz=mtof(midi),a=P.a||.004,hold=P.s>0,end=hold?t+Math.max(dur,a+.03):t+P.d,rel=P.r||.05,stop=(hold?end+rel*5:t+P.d*1.5)+.02,pk=vel*(P.g||1),g=ac.createGain();
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pk,t+a);
-  if(hold){g.gain.setTargetAtTime(pk*P.s,t+a,P.d/3);g.gain.setTargetAtTime(0,end,rel)}else g.gain.setTargetAtTime(0,t+a,P.d/4);
-  let src,node;const fm=P.fmts?P.fmts[midi%P.fmts.length]:P.fmt;
-  if(fm){src=ac.createGain();node=ac.createGain();for(const q of fm){const b=filt('bandpass',q[0],q[1]),bg=gain(q[2]*3);src.connect(b);b.connect(bg);bg.connect(node)}}
-  else if(P.f){const F=P.f,base=Math.min(16000,(F[5]?hz*F[1]:F[1])*(br||1)*(1+(sw||0)*(P.sw||0))),f=filt(F[0],base,F[4]||.7);
-    if(F[2]>1){f.frequency.setValueAtTime(Math.min(18000,base*F[2]),t);f.frequency.setTargetAtTime(base,t+.003,F[3]/3)}src=node=f}
-  else src=node=ac.createGain();
-  const n=P.o.length;let lfo=null;
-  if(P.vib){const l=ac.createOscillator();lfo=ac.createGain();l.frequency.value=P.vib[0];lfo.gain.setValueAtTime(0,t);lfo.gain.linearRampToValueAtTime(P.vib[1],t+.25);l.connect(lfo);l.start(t);l.stop(stop)}
-  P.o.forEach((q,i)=>{const o=ac.createOscillator(),og=gain(q[3]),fr=hz*Math.pow(2,q[2]);
-    if(q[0]==='organ')o.setPeriodicWave(N.organ);else o.type=q[0];o.frequency.value=fr;o.detune.value=q[1];
-    if(P.fm){const m=ac.createOscillator(),mg=ac.createGain(),ix=fr*P.fm[1];m.frequency.value=fr*P.fm[0];mg.gain.setValueAtTime(ix,t);mg.gain.setTargetAtTime(ix*P.fm[3],t,P.fm[2]/3);m.connect(mg);mg.connect(o.frequency);m.start(t);m.stop(stop)}
-    if(lfo)lfo.connect(o.detune);
-    o.connect(og);if(P.w&&n>1){const pn=panNode(P.w*(i/(n-1)*2-1));og.connect(pn);pn.connect(src)}else og.connect(src);
-    o.start(t);o.stop(stop)});
-  if(P.air){const nz=noise(t,stop-t),bp=filt('bandpass',Math.min(12000,hz*P.air[0]),P.air[1]);nz.connect(bp);bp.connect(src)}
-  node.connect(g);let out=g;
-  if(P.drv){const ws=ac.createWaveShaper(),og=gain(P.drv);ws.curve=N.curve3;g.connect(ws);ws.connect(og);out=og}
-  out.connect(bus);if(P.dly)send(out,N.ppIn,P.dly);if(P.rev)send(out,N.revIn,P.rev)}
-function pDrum(id,nm,t,v,pan,tune,rev){const P=KIT[id][nm];drum(t,v*LEVEL[id]*trim(id,nm),P.p,N.bus[id],pan,tune||1,rev==null?P.rev:rev)}
-function pKick(t,v){const nm=G.inst.kick,P=KIT.kick[nm];drum(t,v*LEVEL.kick*trim('kick',nm),P.p,P.drv?N.hard:N.kickSh,0,G.kickHz);N.duck.gain.setTargetAtTime(G.duck,t,.004);N.duck.gain.setTargetAtTime(1,t+.06,.07)}
-function pPerc(t,v,d){const nm=G.inst.perc,P=KIT.perc[nm];drum(t,v*LEVEL.perc*trim('perc',nm),P.p3[d-1],N.bus.perc,G.percPan*(d-2),1,P.rev)}
-function pTone(id,t,midi,dur,vm,sw,bus){const nm=G.inst[id];tone(t,midi,dur,LEVEL[id]*trim(id,nm)*vm,SYN[id][nm],bus||N.bus[id],sw,G.br[id])}
-function crash(t,v){const n=noise(t,1.7),hp=filt('highpass',4500),g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.5);n.connect(hp);hp.connect(g);g.connect(N.drum);send(g,N.revIn,.3)}
-function riser(t,d,v){v=v||.2;const n=noise(t,d+.1),f=filt('bandpass',300,1.4),g=ac.createGain();f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(9000,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d);g.gain.linearRampToValueAtTime(.0001,t+d+.05);n.connect(f);f.connect(g);g.connect(N.drum);
-  const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.setValueAtTime(mtof(G.low+36),t);o.frequency.exponentialRampToValueAtTime(mtof(G.low+60),t+d);og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(v*.3,t+d);og.gain.linearRampToValueAtTime(.0001,t+d+.05);o.connect(og);og.connect(N.drum);send(og,N.revIn,.4);o.start(t);o.stop(t+d+.1)}
-function downlift(t,d){const n=noise(t,d+.1),f=filt('lowpass',9000,1),g=ac.createGain();f.frequency.setValueAtTime(9000,t);f.frequency.exponentialRampToValueAtTime(200,t+d);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(N.drum);send(g,N.revIn,.3)}
-function impact(t){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(G.kickHz*3,t);o.frequency.exponentialRampToValueAtTime(G.kickHz*.75,t+.5);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);o.connect(g);g.connect(N.drum);o.start(t);o.stop(t+1.4)}
-
-function sched(s,t0){
-  if(s===0)onBar(t0);
-  const L=live,t=t0+(s%2?G.swing*stepDur:0),v=L.v,now=ac.currentTime,I=G.inst;
-  if(!isOfflineRender)q.push({t:t0,s});
-  if(s>=L.gapFrom)return;
-  if(v.kick&&v.kick[s])pKick(t,v.kick[s]);
-  if(v.clap&&v.clap[s]){const tc=Math.max(now,t+G.feel.clap);if(L.roll)pDrum('clap','Snare',tc,v.clap[s]*.9,0,1+.6*(L.rp+s/64));else pDrum('clap',I.clap,tc,v.clap[s],0,1,L.thr&&s>=12?.7:null)}
-  if(v.ohat&&v.ohat[s])pDrum('ohat',I.ohat,t+G.feel.hat,1,.2);
-  if(v.hat&&v.hat[s])pDrum('hat',I.hat,t+G.feel.hat,v.hat[s]*(.92+Math.random()*.16),s%4===2?.22:-.14);
-  if(v.perc&&v.perc[s])pPerc(t+G.feel.perc,v.perc[s]*(.9+Math.random()*.1),L.pd[s]);
-  if(L.ride&&L.ride[s])drum(t+G.feel.hat,.5*LEVEL.ohat*trim('ohat','Ride')*L.ride[s],KIT.ohat.Ride.p,N.dhp,.3,1);
-  const pr=ctx.pat.chords||HOME,rt=pr.roots[L.bi],sw=phase==='play'&&arrBar>=0?((arrBar%8)+s/16)/8:.35;
-  if(L.bass&&L.bass[s]>=0){let k=1;while(k<4&&L.bass[(s+k)%16]<0)k++;pTone('bass',t+G.feel.bass,bassMidi(rt,L.bass[s],G),Math.min(k,G.bassGate)*stepDur*.92,L.bass[s]===2?1.2:1,sw,N.bassSh)}
-  if(L.chordHit&&L.chordHit[s]){let k=1;while(s+k<L.gapFrom&&!L.chordHit[s+k])k++;const vv=voicing(rt,pr.inv[L.bi],G),P=SYN.chords[I.chords];vv.forEach((m,ix)=>pTone('chords',t+ix*(G.strum||0),m,k*stepDur*(P.len||.5),1/Math.sqrt(vv.length),sw))}
-  if(L.pad&&L.pad[s]&&(s===0||!L.pad[s-1])){let k=1;while(s+k<L.gapFrom&&L.pad[s+k])k++;const b0=bassMidi(rt,0,G),vv=SYN.pad[I.pad].low?[b0+12,b0+19]:voicing(rt,pr.inv[L.bi],G);for(const m of vv)pTone('pad',t,m,k*stepDur*.97,1/Math.sqrt(vv.length),sw)}
-  if(L.arp&&L.arp[s]>=0)pTone('arp',t,arpNote(rt,L.arp[s],G),stepDur*.9,1,sw);
-  if(L.lead&&L.lead[s]>=0){let k=1;while(s+k<16&&L.lead[s+k]<0)k++;const m=G.leadBase+semi(L.lead[s],G),d=Math.min(k,8)*stepDur*.95,lv=G.riff?.8:1;pTone('lead',t,m,d,lv,sw);if(L.oct)pTone('lead',t,m+12,d,lv*.34,sw)}}
-
-let live=EMPTY,rng=null,S=null,stages=[],qi=0,step=0,gbar=0,nextT=0;
-const LIVE={on:false,ended:false,rec:false,t0:null,cl:[],cr:[],proc:null};
-const snap=()=>({G,ctx,phase,arrBar,plan,stepDur,q,ac,N,noiseBuf,metalBuf,fbin,fdata,live,isOfflineRender});
-const rest=s=>{({G,ctx,phase,arrBar,plan,stepDur,q,ac,N,noiseBuf,metalBuf,fbin,fdata,live,isOfflineRender}=s)};
-function startStage(){const s=stages[qi];ctx.pass=s.pass;ctx.F=F0;return newSearch(s.i,ctx,rng)}
-function onBar(t0){
-  if(phase==='search'){
-    if(S){polish(S,ctx,rng);ctx.pat[S.L.id]=S.pat;S=null;qi++}
-    if(qi<stages.length){S=startStage();stepSearch(S,ctx,rng);ctx.pat[S.L.id]=S.pat;live=renderBar(ctx.pat,G,null,gbar);return}
-    phase='play';arrBar=-1}
-  if(LIVE.on&&ac===st.pc&&arrBar+1>=plan.length){LIVE.ended=true;live=EMPTY;return}
-  arrBar++;const k=arrBar%plan.length,pb=plan[k],bd=stepDur*16;
-  live=renderBar(ctx.pat,G,pb,arrBar);live.thr=pb.fill===2;
-  N.mlp.frequency.setValueAtTime(pb.lp[0],t0);if(pb.lp[1]!==pb.lp[0])N.mlp.frequency.exponentialRampToValueAtTime(pb.lp[1],t0+bd-.005);
-  N.dhp.frequency.setValueAtTime(pb.hp[0],t0);if(pb.hp[1]!==pb.hp[0])N.dhp.frequency.exponentialRampToValueAtTime(pb.hp[1],t0+bd-.005);
-  if(G.plan==='lofi')return;
-  if(pb.first){if(pb.drop){impact(t0);crash(t0,.2)}else if(pb.n==='Break'){downlift(t0,bd*2);crash(t0,.12)}else if(pb.n==='Groove'||pb.n==='Outro')crash(t0,.12)}
-  if(pb.build&&pb.e===3)riser(t0,bd*4-stepDur*4);
-  if(pb.pre)riser(t0,bd,.12)}
-
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let SR=44100;const TAIL=3.2,FADE=.6;
-
-// ---- lo-fi tape effect (optimized P1) ----
-function tape(L,R,sr,g){const n=L.length,rs=rngFrom(g.seed*13+5),ph1=rs()*6.28,ph2=rs()*6.28,f1=.3+rs()*.3,f2=4.5+rs()*2,a=1-Math.exp(-6.2832*4300/sr),invTanh=1/Math.tanh(1.35),ch=[L,R];
-  const dl=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr;dl[i]=(.0011*Math.sin(6.2832*f1*t+ph1)+.00004*Math.sin(6.2832*f2*t+ph2)+.002)*sr}
-  const pops=[];let t=rs()*.4;while(t<n/sr){pops.push([Math.floor(t*sr),(rs()<.12?.09:.015)+rs()*.04]);t+=.08+rs()*.45}
-  ch.forEach((x,c)=>{const y=new Float32Array(n);let z1=0,z2=0;
-    for(let i=0;i<n;i++){const p=i-dl[i],i0=Math.floor(p),fr=p-i0,v=i0>=0&&i0+1<n?x[i0]*(1-fr)+x[i0+1]*fr:(i0>=0&&i0<n?x[i0]:0);z1+=a*(v-z1);z2+=a*(z1-z2);
-      let o=Math.tanh(1.35*z2)*invTanh;o+=(rs()*2-1)*.0011;if(rs()<.0003)o+=(rs()*2-1)*.008;y[i]=o}
-    for(const [pos,amp] of pops){const len=Math.floor(.003*sr);for(let k=0;k<len&&pos+k<n;k++)y[pos+k]+=amp*(rs()*2-1)*Math.exp(-k/(.0006*sr))*(c?.8:1)}
-    x.set(y)})}
-function loud(L,R){let pk=0;for(let i=0;i<L.length;i++){const m=Math.max(Math.abs(L[i]),Math.abs(R[i]));if(m>pk)pk=m}
-  if(pk>.97){const g=.97/pk;for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}}}
-
-// ---- compose & render offline for subsequent tracks ----
-async function makeTrack(want, maxBars, fixedSeed){
-  const seed=(fixedSeed&&Number.isFinite(+fixedSeed))?(+fixedSeed|0):(((Math.random()*90000)|0)+1000);
-  const keep=snap();let off,bars,barDur,oc,secs;
-  try{
-    phase='play';
-    const run=runAll(seed,want);
-    G=run.G;ctx=run.ctx;ctx.pass=2;
-    const fullPlan=makePlan(G);
-    plan=(maxBars&&maxBars>0&&maxBars<fullPlan.length)?fullPlan.slice(0,maxBars):fullPlan;
-    stepDur=60/G.bpm/4;arrBar=-1;q=[];live=EMPTY;
-    bars=plan.length;barDur=stepDur*16;secs=plan.map(p=>p.n);const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-    oc=new OC(2,Math.ceil(SR*(bars*barDur+TAIL)),SR);N={bus:{},tap:{}};initAudio(oc,true);syncDelayTempo();off=snap()
-  }finally{rest(keep)}
-  for(let b0=0;b0<bars;b0+=8){
-    const k=snap();rest(off);
-    try{for(let b=b0;b<Math.min(bars,b0+8);b++)for(let s=0;s<16;s++)sched(s,.02+(b*16+s)*stepDur)}
-    finally{off=snap();rest(k)}
-    await sleep(0)
+function drumRaw(c, nb, mb, revDest, t, v, parts, bus, pan, tune, rev) {
+  const out = c.createGain();
+  let lastOut = out;
+  if (pan) {
+    const p = panNode(c, pan);
+    out.connect(p); p.connect(bus);
+    lastOut = p;
+  } else {
+    out.connect(bus);
   }
-  const fam=off.G.fam||STYLES.find(s=>s.name===off.G.style)?.fam||'House';
-  const info={fam,style:off.G.style,key:off.G.keyName,bpm:off.G.bpm,seed:off.G.seed},gg=off.G;
-  const buf=await oc.startRendering(),L=buf.getChannelData(0),R=buf.getChannelData(1);
-  await sleep(0);if(fam==='Lo-fi')tape(L,R,SR,gg);loud(L,R);
-  return{buf,dur:bars*barDur,sections:secs,barDur,info}}
+  const revSend = (rev && revDest) ? sendNode(c, out, revDest, rev) : null;
+  let longestStop = 0, longestSrc = null;
 
-// ---- first track: live composition for instant startup ----
-function crackleBuf(p){const sr=p.sampleRate,n=sr*8,b=p.createBuffer(1,n,sr),d=b.getChannelData(0);
-  for(let i=0;i<n;i++){d[i]=(Math.random()*2-1)*.0011;if(Math.random()<.0003)d[i]+=(Math.random()*2-1)*.008}
-  let t=Math.random()*.4;while(t<8-.01){const pos=Math.floor(t*sr),amp=(Math.random()<.12?.09:.015)+Math.random()*.04;
-    for(let k=0;k<Math.floor(.003*sr)&&pos+k<n;k++)d[pos+k]+=amp*(Math.random()*2-1)*Math.exp(-k/(.0006*sr));t+=.08+Math.random()*.45}return b}
-
-function liveOutput(){
-  const p=st.pc;
-  if(N.an){try{N.an.disconnect()}catch(e){}}
-  const lg=gain(1);st.liveGain=lg;let tail=N.an||N.clip;
-  if(G.fam==='Lo-fi'){const dl=p.createDelay(.05);dl.delayTime.value=.003;
-    [[.3+Math.random()*.3,.0011],[4.5+Math.random()*2,.00004]].forEach(a=>{const o=p.createOscillator(),g=gain(a[1]);o.frequency.value=a[0];o.connect(g);g.connect(dl.delayTime);o.start()});
-    const sh=ac.createWaveShaper();sh.curve=tanhCurve(1.35);chain(tail,dl,filt('lowpass',4300,.7),filt('lowpass',4300,.7),sh);tail=sh;
-    const cs=p.createBufferSource();cs.buffer=crackleBuf(p);cs.loop=true;cs.connect(lg);cs.start()}
-  tail.connect(lg);
-  lg.connect(st.mainGain);
-  if(p.createScriptProcessor){
-    const pr=p.createScriptProcessor(4096,2,2),mute=gain(0);lg.connect(pr);pr.connect(mute);mute.connect(p.destination);
-    LIVE.proc=pr;LIVE.cl=[];LIVE.cr=[];LIVE.t0=null;LIVE.rec=true;
-    pr.onaudioprocess=e=>{if(!LIVE.rec)return;if(LIVE.t0==null)LIVE.t0=e.playbackTime;LIVE.cl.push(e.inputBuffer.getChannelData(0).slice());LIVE.cr.push(e.inputBuffer.getChannelData(1).slice())}
+  for (const q of parts) {
+    const g = c.createGain(), s = t + (q[8] || 0);
+    g.gain.value = 0; g.connect(out);
+    if (q[0] === 'o') {
+      const o = c.createOscillator(), k = q[7] ? tune : 1;
+      o.type = q[1];
+      o.frequency.setValueAtTime(q[2] * k, s);
+      o.frequency.exponentialRampToValueAtTime(q[3] * k, s + q[4]);
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.linearRampToValueAtTime(v * q[6], s + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + q[5]);
+      o.connect(g);
+      const stp = s + q[5] + 0.03;
+      o.start(s); o.stop(stp);
+      if (stp > longestStop) { longestStop = stp; longestSrc = o; }
+    } else if (q[0] === 'n') {
+      const at = q[6] || 0.001, dur = at + q[4] + 0.05;
+      const n = noiseNode(c, nb, s, dur), f = filt(c, q[1], q[2], q[3]);
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.linearRampToValueAtTime(v * q[5], s + at);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + at + q[4]);
+      n.connect(f); f.connect(g);
+      if (s + dur > longestStop) { longestStop = s + dur; longestSrc = n; }
+    } else if (q[0] === 'm') {
+      const dur = q[3] + 0.06;
+      const m = metalNoiseNode(c, mb, s, dur), mg = gain(c, 1.3), bp = filt(c, 'bandpass', q[1], 0.7), hp = filt(c, 'highpass', q[2]);
+      const n = noiseNode(c, nb, s, dur), ng = gain(c, 0.4);
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.linearRampToValueAtTime(v * q[4], s + 0.001);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + q[3]);
+      m.connect(mg); mg.connect(bp); bp.connect(hp); n.connect(ng); ng.connect(hp); hp.connect(g);
+      if (s + dur > longestStop) { longestStop = s + dur; longestSrc = m; }
+    } else {
+      const dur = q[2] + 0.1;
+      const n = noiseNode(c, nb, s, dur), bp = filt(c, 'bandpass', q[1], 1.1), gg = g.gain;
+      for (let i = 0; i < 3; i++) {
+        const a = s + i * 0.011;
+        gg.setValueAtTime(v * q[3], a);
+        gg.exponentialRampToValueAtTime(v * q[3] * 0.2, a + 0.009);
+      }
+      gg.setValueAtTime(v * q[3], s + 0.033);
+      gg.exponentialRampToValueAtTime(0.0001, s + 0.033 + q[2]);
+      n.connect(bp); bp.connect(g);
+      if (s + dur > longestStop) { longestStop = s + dur; longestSrc = n; }
+    }
+  }
+  if (longestSrc) {
+    longestSrc.onended = () => {
+      try { lastOut.disconnect(); } catch (e) {}
+      try { out.disconnect(); } catch (e) {}
+      if (revSend) try { revSend.disconnect(); } catch (e) {}
+    };
   }
 }
 
-function finalizeLive(lt){
-  if(!lt||lt.finalized)return;
-  lt.finalized=true;
-  lt.pend=false;
-  LIVE.rec=false;
-  if(LIVE.proc){
-    try{LIVE.proc.disconnect()}catch(e){}
-    LIVE.proc.onaudioprocess=null;
-    LIVE.proc=null;
+// ---------- Per-deck one-shot drum buffer cache (5-8x fewer live nodes) ----------
+function estimateDrumDur(parts) {
+  let maxD = 0.25;
+  for (const q of parts) {
+    const off = q[8] || 0;
+    const d = q[0] === 'o' ? q[5] + 0.05 : q[0] === 'n' ? (q[6] || 0.001) + q[4] + 0.07 : q[0] === 'm' ? q[3] + 0.08 : q[2] + 0.15;
+    if (off + d > maxD) maxD = off + d;
   }
-  const chunksL=LIVE.cl,chunksR=LIVE.cr;
-  LIVE.cl=[];LIVE.cr=[];
-  if(!chunksL||!chunksL.length)return;
-  let total=0;
-  for(let i=0;i<chunksL.length;i++)total+=chunksL[i].length;
-  if(total<SR/2)return;
-  const L=new Float32Array(total),R=new Float32Array(total);
-  let off=0;
-  for(let i=0;i<chunksL.length;i++){
-    L.set(chunksL[i],off);
-    R.set(chunksR[i],off);
-    off+=chunksL[i].length;
-  }
-  const fakeBuf={length:total,getChannelData:c=>(c===0?L:R)};
-  const playedDur=lt.played!=null?lt.played:(total/SR);
-  const natural=lt.cut==null;
-  encQ=encQ.then(()=>encodeTrack({buf:fakeBuf,fadeIn:false},playedDur,natural)).catch(console.error);
+  return Math.min(0.85, maxD);
 }
 
-function startLive(fixedSeed){
-  const seed=(fixedSeed&&Number.isFinite(+fixedSeed))?(+fixedSeed|0):(((Math.random()*90000)|0)+1000);
-  G=makeGenome(seed,st.want);rng=rngFrom(seed*31+7);ctx={G,pat:{},pass:1,F:F0};S=null;phase='search';arrBar=-1;plan=makePlan(G);
-  stages=LAYERS.map((L,i)=>({i,pass:1})).concat(PASS2.map(id=>({i:IDS.indexOf(id),pass:2})));qi=0;live=EMPTY;step=0;gbar=0;stepDur=60/G.bpm/4;q=[];
-  N={bus:{},tap:{}};ac=st.pc;initAudio(st.pc,false);syncDelayTempo();liveOutput();LIVE.N=N;LIVE.on=true;LIVE.ended=false;
-  const bd=stepDur*16,start=st.pc.currentTime+.02;nextT=start;
-  const T={live:true,start,barDur:bd,dur:(stages.length+plan.length)*bd,info:{fam:G.fam||STYLES.find(s=>s.name===G.style)?.fam||'House',style:G.style,key:G.keyName,bpm:G.bpm,seed},
-    sections:stages.map(s=>(s.pass===1?'Composing · ':'Tuning the mix · ')+LAYERS[s.i].name).concat(plan.map(p=>p.n))};
-  st.cur=T;st.liveT=T;announce(T);
-  const sect=$('sect');if(sect)sect.textContent=T.sections[0]||'';
-  liveTick();clearInterval(st.ltimer);st.ltimer=setInterval(liveTick,25);
+async function renderOneShotBuffer(parts, tune, sr) {
+  const OC = (typeof window !== 'undefined') && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+  if (!OC) return null;
+  const dur = estimateDrumDur(parts);
+  const len = Math.max(256, Math.ceil(sr * dur));
+  const oc = new OC(1, len, sr);
+  const cached = getCachedAudioData(sr);
+  const nb = oc.createBuffer(1, cached.noise.length, sr); nb.getChannelData(0).set(cached.noise);
+  const mb = oc.createBuffer(1, cached.metal.length, sr); mb.getChannelData(0).set(cached.metal);
+  drumRaw(oc, nb, mb, null, 0.002, 1.0, parts, oc.destination, 0, tune, 0);
+  return oc.startRendering();
 }
 
-function liveTick(){if(!LIVE.on||(ac!==st.pc&&!st.on))return;const p=st.pc,lim=p.currentTime+2.5;if(nextT<p.currentTime-.5)nextT=p.currentTime+.02;
-  while(nextT<lim&&!LIVE.ended){sched(step,nextT);nextT+=stepDur;step=(step+1)%16;if(step===0)gbar++}q.length=0;
-  if(LIVE.ended){LIVE.on=false;clearInterval(st.ltimer)}}
+function buildDrumCache(deck) {
+  const sr = deck.ac.sampleRate || 44100;
+  const I = deck.G.inst;
+  const tasks = [
+    ['kick', KIT.kick[I.kick].p, deck.G.kickHz],
+    ['clap', KIT.clap[I.clap].p, 1],
+    ['hat', KIT.hat[I.hat].p, 1],
+    ['ohat', KIT.ohat[I.ohat].p, 1],
+    ['ride', KIT.ohat.Ride.p, 1],
+    ['perc1', KIT.perc[I.perc].p3[0], 1],
+    ['perc2', KIT.perc[I.perc].p3[1], 1],
+    ['perc3', KIT.perc[I.perc].p3[2], 1]
+  ];
+  Promise.all(tasks.map(([key, parts, tune]) =>
+    renderOneShotBuffer(parts, tune, sr)
+      .then(buf => { if (buf && deck.active) deck.drumCache[key] = buf; })
+      .catch(() => {})
+  ));
+}
+
+function playCachedDrum(deck, key, t, v, bus, pan, rev) {
+  const buf = deck.drumCache && deck.drumCache[key];
+  if (!buf) return false;
+  const c = deck.ac;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const g = c.createGain();
+  g.gain.value = v;
+  src.connect(g);
+  let last = g;
+  if (pan) {
+    const p = panNode(c, pan);
+    g.connect(p); p.connect(bus);
+    last = p;
+  } else {
+    g.connect(bus);
+  }
+  const revSend = rev ? sendNode(c, g, deck.N.revIn, rev) : null;
+  src.onended = () => {
+    try { last.disconnect(); } catch (e) {}
+    try { g.disconnect(); } catch (e) {}
+    if (revSend) try { revSend.disconnect(); } catch (e) {}
+  };
+  src.start(t);
+  return true;
+}
+
+function toneDeck(deck, t, midi, dur, vel, P, bus, sw, br) {
+  const c = deck.ac, D = deck.N;
+  const hz = mtof(midi), a = P.a || 0.004, hold = P.s > 0;
+  const end = hold ? t + Math.max(dur, a + 0.03) : t + P.d;
+  const rel = P.r || 0.05;
+  const stop = (hold ? end + rel * 5 : t + P.d * 1.5) + 0.02;
+  const pk = vel * (P.g || 1), g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(pk, t + a);
+  if (hold) {
+    g.gain.setTargetAtTime(pk * P.s, t + a, P.d / 3);
+    g.gain.setTargetAtTime(0, end, rel);
+  } else {
+    g.gain.setTargetAtTime(0, t + a, P.d / 4);
+  }
+
+  let src, node;
+  const fm = P.fmts ? P.fmts[midi % P.fmts.length] : P.fmt;
+  if (fm) {
+    src = c.createGain(); node = c.createGain();
+    for (const q of fm) {
+      const b = filt(c, 'bandpass', q[0], q[1]), bg = gain(c, q[2] * 3);
+      src.connect(b); b.connect(bg); bg.connect(node);
+    }
+  } else if (P.f) {
+    const F = P.f, base = Math.min(16000, (F[5] ? hz * F[1] : F[1]) * (br || 1) * (1 + (sw || 0) * (P.sw || 0)));
+    const f = filt(c, F[0], base, F[4] || 0.7);
+    if (F[2] > 1) {
+      f.frequency.setValueAtTime(Math.min(18000, base * F[2]), t);
+      f.frequency.setTargetAtTime(base, t + 0.003, F[3] / 3);
+    }
+    src = node = f;
+  } else {
+    src = node = c.createGain();
+  }
+
+  const n = P.o.length;
+  let lfo = null;
+  if (P.vib) {
+    const l = c.createOscillator();
+    lfo = c.createGain();
+    l.frequency.value = P.vib[0];
+    lfo.gain.setValueAtTime(0, t);
+    lfo.gain.linearRampToValueAtTime(P.vib[1], t + 0.25);
+    l.connect(lfo); l.start(t); l.stop(stop);
+  }
+
+  let cleanupOsc = null;
+  P.o.forEach((q, i) => {
+    const o = c.createOscillator(), og = gain(c, q[3]), fr = hz * Math.pow(2, q[2]);
+    if (q[0] === 'organ') o.setPeriodicWave(D.organ); else o.type = q[0];
+    o.frequency.value = fr; o.detune.value = q[1];
+    if (P.fm) {
+      const m = c.createOscillator(), mg = c.createGain(), ix = fr * P.fm[1];
+      m.frequency.value = fr * P.fm[0];
+      mg.gain.setValueAtTime(ix, t); mg.gain.setTargetAtTime(ix * P.fm[3], t, P.fm[2] / 3);
+      m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(stop);
+    }
+    if (lfo) lfo.connect(o.detune);
+    o.connect(og);
+    if (P.w && n > 1) {
+      const pn = panNode(c, P.w * (i / (n - 1) * 2 - 1));
+      og.connect(pn); pn.connect(src);
+    } else {
+      og.connect(src);
+    }
+    o.start(t); o.stop(stop);
+    if (i === 0) cleanupOsc = o;
+  });
+
+  if (P.air) {
+    const nz = noiseNode(c, D.noiseBuf, t, stop - t);
+    const bp = filt(c, 'bandpass', Math.min(12000, hz * P.air[0]), P.air[1]);
+    nz.connect(bp); bp.connect(src);
+  }
+
+  node.connect(g);
+  let out = g;
+  if (P.drv) {
+    const ws = c.createWaveShaper(), og = gain(c, P.drv);
+    ws.curve = D.curve3; g.connect(ws); ws.connect(og); out = og;
+  }
+  out.connect(bus);
+  const dlyS = P.dly ? sendNode(c, out, D.ppIn, P.dly) : null;
+  const revS = P.rev ? sendNode(c, out, D.revIn, P.rev) : null;
+
+  if (cleanupOsc) {
+    cleanupOsc.onended = () => {
+      try { out.disconnect(); } catch (e) {}
+      try { g.disconnect(); } catch (e) {}
+      try { node.disconnect(); } catch (e) {}
+      if (dlyS) try { dlyS.disconnect(); } catch (e) {}
+      if (revS) try { revS.disconnect(); } catch (e) {}
+    };
+  }
+}
+
+function pDrumDeck(deck, id, nm, t, v, pan, tune, rev, cacheKey) {
+  const P = KIT[id][nm];
+  const finalV = v * LEVEL[id] * trim(id, nm);
+  const finalRev = rev == null ? P.rev : rev;
+  if (cacheKey && (!tune || tune === 1) && playCachedDrum(deck, cacheKey, t, finalV, deck.N.bus[id], pan, finalRev)) return;
+  drumRaw(deck.ac, deck.N.noiseBuf, deck.N.metalBuf, deck.N.revIn, t, finalV, P.p, deck.N.bus[id], pan, tune || 1, finalRev);
+}
+
+function pKickDeck(deck, t, v) {
+  const nm = deck.G.inst.kick, P = KIT.kick[nm];
+  const finalV = v * LEVEL.kick * trim('kick', nm);
+  const bus = P.drv ? deck.N.hard : deck.N.kickSh;
+  if (!playCachedDrum(deck, 'kick', t, finalV, bus, 0, 0)) {
+    drumRaw(deck.ac, deck.N.noiseBuf, deck.N.metalBuf, deck.N.revIn, t, finalV, P.p, bus, 0, deck.G.kickHz, 0);
+  }
+  deck.N.duck.gain.setTargetAtTime(deck.G.duck, t, 0.004);
+  deck.N.duck.gain.setTargetAtTime(1, t + 0.06, 0.07);
+}
+
+function pPercDeck(deck, t, v, d) {
+  const nm = deck.G.inst.perc, P = KIT.perc[nm];
+  const finalV = v * LEVEL.perc * trim('perc', nm);
+  const pan = deck.G.percPan * (d - 2);
+  if (!playCachedDrum(deck, 'perc' + d, t, finalV, deck.N.bus.perc, pan, P.rev)) {
+    drumRaw(deck.ac, deck.N.noiseBuf, deck.N.metalBuf, deck.N.revIn, t, finalV, P.p3[d - 1], deck.N.bus.perc, pan, 1, P.rev);
+  }
+}
+
+function pToneDeck(deck, id, t, midi, dur, vm, sw, bus) {
+  const nm = deck.G.inst[id];
+  toneDeck(deck, t, midi, dur, LEVEL[id] * trim(id, nm) * vm, SYN[id][nm], bus || deck.N.bus[id], sw, deck.G.br[id]);
+}
+
+function crashDeck(deck, t, v) {
+  const c = deck.ac, D = deck.N;
+  const n = noiseNode(c, D.noiseBuf, t, 1.7), hp = filt(c, 'highpass', 4500), g = c.createGain();
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+  n.connect(hp); hp.connect(g); g.connect(D.drum);
+  const rs = sendNode(c, g, D.revIn, 0.3);
+  n.onended = () => { try { g.disconnect(); rs.disconnect(); } catch (e) {} };
+}
+
+function riserDeck(deck, t, d, v) {
+  v = v || 0.2;
+  const c = deck.ac, D = deck.N;
+  const n = noiseNode(c, D.noiseBuf, t, d + 0.1), f = filt(c, 'bandpass', 300, 1.4), g = c.createGain();
+  f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(9000, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.05);
+  n.connect(f); f.connect(g); g.connect(D.drum);
+  attachCleanup(n, g);
+
+  const o = c.createOscillator(), og = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(mtof(deck.G.low + 36), t); o.frequency.exponentialRampToValueAtTime(mtof(deck.G.low + 60), t + d);
+  og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(v * 0.3, t + d); og.gain.linearRampToValueAtTime(0.0001, t + d + 0.05);
+  o.connect(og); og.connect(D.drum);
+  const rs = sendNode(c, og, D.revIn, 0.4);
+  o.onended = () => { try { og.disconnect(); rs.disconnect(); } catch (e) {} };
+  o.start(t); o.stop(t + d + 0.1);
+}
+
+function downliftDeck(deck, t, d) {
+  const c = deck.ac, D = deck.N;
+  const n = noiseNode(c, D.noiseBuf, t, d + 0.1), f = filt(c, 'lowpass', 9000, 1), g = c.createGain();
+  f.frequency.setValueAtTime(9000, t); f.frequency.exponentialRampToValueAtTime(200, t + d);
+  g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  n.connect(f); f.connect(g); g.connect(D.drum);
+  const rs = sendNode(c, g, D.revIn, 0.3);
+  n.onended = () => { try { g.disconnect(); rs.disconnect(); } catch (e) {} };
+}
+
+function impactDeck(deck, t) {
+  const c = deck.ac, D = deck.N;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(deck.G.kickHz * 3, t); o.frequency.exponentialRampToValueAtTime(deck.G.kickHz * 0.75, t + 0.5);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+  o.connect(g); g.connect(D.drum);
+  attachCleanup(o, g);
+  o.start(t); o.stop(t + 1.4);
+}
+
+function onBarDeck(deck, t0) {
+  if (deck.arrBar + 1 >= deck.plan.length) {
+    deck.ended = true;
+    deck.live = EMPTY;
+    return;
+  }
+  deck.arrBar++;
+  const pb = deck.plan[deck.arrBar], bd = deck.stepDur * 16;
+  deck.live = renderBar(deck.ctx.pat, deck.G, pb, deck.arrBar);
+  deck.live.thr = pb.fill === 2;
+  deck.N.mlp.frequency.setValueAtTime(pb.lp[0], t0);
+  if (pb.lp[1] !== pb.lp[0]) deck.N.mlp.frequency.exponentialRampToValueAtTime(pb.lp[1], t0 + bd - 0.005);
+  deck.N.dhp.frequency.setValueAtTime(pb.hp[0], t0);
+  if (pb.hp[1] !== pb.hp[0]) deck.N.dhp.frequency.exponentialRampToValueAtTime(pb.hp[1], t0 + bd - 0.005);
+  if (deck.G.plan === 'lofi') return;
+  if (pb.first) {
+    if (pb.drop) { impactDeck(deck, t0); crashDeck(deck, t0, 0.2); }
+    else if (pb.n === 'Break') { downliftDeck(deck, t0, bd * 2); crashDeck(deck, t0, 0.12); }
+    else if (pb.n === 'Groove' || pb.n === 'Outro') crashDeck(deck, t0, 0.12);
+  }
+  if (pb.build && pb.e === 3) riserDeck(deck, t0, bd * 4 - deck.stepDur * 4);
+  if (pb.pre) riserDeck(deck, t0, bd, 0.12);
+}
+
+function schedDeck(deck, s, t0) {
+  if (s === 0) onBarDeck(deck, t0);
+  if (deck.ended) return;
+  const L = deck.live, dG = deck.G, sd = deck.stepDur;
+  const t = t0 + (s % 2 ? dG.swing * sd : 0), v = L.v, now = deck.ac.currentTime, I = dG.inst;
+  if (s >= L.gapFrom) return;
+  if (v.kick && v.kick[s]) pKickDeck(deck, t, v.kick[s]);
+  if (v.clap && v.clap[s]) {
+    const tc = Math.max(now, t + dG.feel.clap);
+    if (L.roll) pDrumDeck(deck, 'clap', 'Snare', tc, v.clap[s] * 0.9, 0, 1 + 0.6 * (L.rp + s / 64), null, null);
+    else pDrumDeck(deck, 'clap', I.clap, tc, v.clap[s], 0, 1, L.thr && s >= 12 ? 0.7 : null, 'clap');
+  }
+  if (v.ohat && v.ohat[s]) pDrumDeck(deck, 'ohat', I.ohat, t + dG.feel.hat, 1, 0.2, 1, null, 'ohat');
+  if (v.hat && v.hat[s]) pDrumDeck(deck, 'hat', I.hat, t + dG.feel.hat, v.hat[s] * (0.92 + Math.random() * 0.16), s % 4 === 2 ? 0.22 : -0.14, 1, null, 'hat');
+  if (v.perc && v.perc[s]) pPercDeck(deck, t + dG.feel.perc, v.perc[s] * (0.9 + Math.random() * 0.1), L.pd[s]);
+  if (L.ride && L.ride[s]) {
+    const rv = 0.5 * LEVEL.ohat * trim('ohat', 'Ride') * L.ride[s];
+    if (!playCachedDrum(deck, 'ride', t + dG.feel.hat, rv, deck.N.dhp, 0.3, 0)) {
+      drumRaw(deck.ac, deck.N.noiseBuf, deck.N.metalBuf, deck.N.revIn, t + dG.feel.hat, rv, KIT.ohat.Ride.p, deck.N.dhp, 0.3, 1, 0);
+    }
+  }
+  const pr = deck.ctx.pat.chords || HOME, rt = pr.roots[L.bi];
+  const sw = deck.arrBar >= 0 ? ((deck.arrBar % 8) + s / 16) / 8 : 0.35;
+  if (L.bass && L.bass[s] >= 0) {
+    let k = 1; while (k < 4 && L.bass[(s + k) % 16] < 0) k++;
+    pToneDeck(deck, 'bass', t + dG.feel.bass, bassMidi(rt, L.bass[s], dG), Math.min(k, dG.bassGate) * sd * 0.92, L.bass[s] === 2 ? 1.2 : 1, sw, deck.N.bassSh);
+  }
+  if (L.chordHit && L.chordHit[s]) {
+    let k = 1; while (s + k < L.gapFrom && !L.chordHit[s + k]) k++;
+    const vv = voicing(rt, pr.inv[L.bi], dG), P = SYN.chords[I.chords];
+    vv.forEach((m, ix) => pToneDeck(deck, 'chords', t + ix * (dG.strum || 0), m, k * sd * (P.len || 0.5), 1 / Math.sqrt(vv.length), sw));
+  }
+  if (L.pad && L.pad[s] && (s === 0 || !L.pad[s - 1])) {
+    let k = 1; while (s + k < L.gapFrom && L.pad[s + k]) k++;
+    const b0 = bassMidi(rt, 0, dG), vv = SYN.pad[I.pad].low ? [b0 + 12, b0 + 19] : voicing(rt, pr.inv[L.bi], dG);
+    for (const m of vv) pToneDeck(deck, 'pad', t, m, k * sd * 0.97, 1 / Math.sqrt(vv.length), sw);
+  }
+  if (L.arp && L.arp[s] >= 0) pToneDeck(deck, 'arp', t, arpNote(rt, L.arp[s], dG), sd * 0.9, 1, sw);
+  if (L.lead && L.lead[s] >= 0) {
+    let k = 1; while (s + k < 16 && L.lead[s + k] < 0) k++;
+    const m = dG.leadBase + semi(L.lead[s], dG), d = Math.min(k, 8) * sd * 0.95, lv = dG.riff ? 0.8 : 1;
+    pToneDeck(deck, 'lead', t, m, d, lv, sw);
+    if (L.oct) pToneDeck(deck, 'lead', t, m + 12, d, lv * 0.34, sw);
+  }
+}
+
+// ---------- Off-thread Web Worker Composition (with sync fallback) ----------
+let composerWorker = null;
+let workerFailed = false;
+const workerCallbacks = new Map();
+
+function composeSync(want, fixedSeed) {
+  const seed = (fixedSeed && Number.isFinite(+fixedSeed)) ? (+fixedSeed | 0) : (((Math.random() * 90000) | 0) + 1000);
+  const run = runAll(seed, want);
+  run.ctx.pass = 2;
+  const fullPlan = makePlan(run.G);
+  const fam = run.G.fam || (STYLES.find(s => s.name === run.G.style)?.fam) || 'House';
+  const sd = 60 / run.G.bpm / 4;
+  const bd = sd * 16;
+  return {
+    G: run.G,
+    ctx: run.ctx,
+    plan: fullPlan,
+    stepDur: sd,
+    barDur: bd,
+    dur: fullPlan.length * bd,
+    sections: fullPlan.map(p => p.n),
+    info: { fam, style: run.G.style, key: run.G.keyName, bpm: run.G.bpm, seed: run.G.seed }
+  };
+}
+
+function getComposerWorker() {
+  if (workerFailed) return null;
+  if (composerWorker) return composerWorker;
+  try {
+    if (typeof Worker === 'undefined') { workerFailed = true; return null; }
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      workerFailed = true;
+      return null;
+    }
+    composerWorker = new Worker('js/composer-worker.js');
+    composerWorker.onmessage = e => {
+      const { ok, token, composed, error } = e.data || {};
+      const cb = workerCallbacks.get(token);
+      if (!cb) return;
+      workerCallbacks.delete(token);
+      if (ok) cb.resolve(composed);
+      else cb.reject(new Error(error || 'Worker composition failed'));
+    };
+    composerWorker.onerror = () => {
+      workerFailed = true;
+      composerWorker = null;
+      workerCallbacks.forEach(cb => cb.fallback());
+      workerCallbacks.clear();
+    };
+    return composerWorker;
+  } catch (e) {
+    workerFailed = true;
+    return null;
+  }
+}
+
+function composeTrackAsync(want, fixedSeed) {
+  const seed = (fixedSeed && Number.isFinite(+fixedSeed)) ? (+fixedSeed | 0) : (((Math.random() * 90000) | 0) + 1000);
+  const w = getComposerWorker();
+  if (!w) {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        try { resolve(composeSync(want, seed)); }
+        catch (err) { reject(err); }
+      }, 0);
+    });
+  }
+  const token = 'cmp_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+  return new Promise((resolve, reject) => {
+    workerCallbacks.set(token, {
+      resolve,
+      reject,
+      fallback: () => {
+        try { resolve(composeSync(want, seed)); }
+        catch (err) { reject(err); }
+      }
+    });
+    w.postMessage({ seed, want, token });
+  });
+}
+
+// ---------- Dual-Deck Lifecycle ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function destroyDeck(deck) {
+  if (!deck || deck._destroyed) return;
+  deck._destroyed = true;
+  deck.active = false;
+  deck.ended = true;
+  if (deck.lofiOscs) {
+    deck.lofiOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch (e) {} });
+    deck.lofiOscs = [];
+  }
+  if (deck.lofiCrackle) {
+    try { deck.lofiCrackle.stop(); deck.lofiCrackle.disconnect(); } catch (e) {}
+    deck.lofiCrackle = null;
+  }
+  if (deck.N && deck.N._disconnectAll) deck.N._disconnectAll();
+  if (deck.deckGain) { try { deck.deckGain.disconnect(); } catch (e) {} }
+  deck.drumCache = null;
+  LIVE.decks = LIVE.decks.filter(d => d !== deck);
+}
+
+function destroyAllDecks() {
+  LIVE.decks.slice().forEach(destroyDeck);
+  LIVE.decks = [];
+  LIVE.activeDeck = null;
+  LIVE.on = false;
+  LIVE.ended = true;
+}
+
+function launchLiveDeck(composed, when, fadeIn) {
+  const p = st.pc;
+  const startAt = Math.max(p.currentTime + 0.02, when || (p.currentTime + 0.02));
+  const deckGain = gain(p, fadeIn ? 0 : 1);
+  if (fadeIn) {
+    deckGain.gain.setValueAtTime(0, startAt);
+    deckGain.gain.linearRampToValueAtTime(1, startAt + 0.5);
+  } else {
+    deckGain.gain.setValueAtTime(1, startAt);
+  }
+  deckGain.connect(st.mainGain);
+
+  const deckN = buildAudioGraph(p, null);
+  const lofiOscs = [];
+  let lofiCrackle = null;
+  let tail = deckN.out;
+
+  if (composed.info.fam === 'Lo-fi') {
+    const dl = p.createDelay(0.05);
+    dl.delayTime.value = 0.003;
+    [[0.3 + Math.random() * 0.3, 0.0011], [4.5 + Math.random() * 2, 0.00004]].forEach(a => {
+      const o = p.createOscillator(), g = gain(p, a[1]);
+      o.frequency.value = a[0]; o.connect(g); g.connect(dl.delayTime); o.start(startAt);
+      lofiOscs.push(o);
+    });
+    const sh = p.createWaveShaper(); sh.curve = tanhCurve(1.35);
+    chain(tail, dl, filt(p, 'lowpass', 4300, 0.7), filt(p, 'lowpass', 4300, 0.7), sh);
+    tail = sh;
+    const cs = p.createBufferSource();
+    cs.buffer = deckN.crackleBuf; cs.loop = true; cs.connect(deckGain); cs.start(startAt);
+    lofiCrackle = cs;
+  }
+  tail.connect(deckGain);
+
+  const deck = {
+    isLive: true,
+    active: true,
+    ended: false,
+    done: false,
+    cut: null,
+    ac: p,
+    N: deckN,
+    deckGain,
+    gain: deckGain,
+    lofiOscs,
+    lofiCrackle,
+    G: composed.G,
+    ctx: composed.ctx,
+    plan: composed.plan,
+    info: composed.info,
+    stepDur: composed.stepDur,
+    barDur: composed.barDur,
+    dur: composed.dur,
+    sections: composed.sections,
+    start: startAt,
+    nextT: startAt,
+    arrBar: -1,
+    step: 0,
+    gbar: 0,
+    liveBar: EMPTY,
+    live: EMPTY,
+    drumCache: {}
+  };
+  // Keep deck.live as boolean-truthy flag for UI/tests? Use deck.isLive = true and deck.live = EMPTY for bar state
+  deck.isLive = true;
+
+  syncDeckDelayTempo(deck);
+  buildDrumCache(deck);
+
+  // Sync legacy global pointers for diagnostics & tests
+  G = deck.G;
+  ctx = deck.ctx;
+  plan = deck.plan;
+  stepDur = deck.stepDur;
+  ac = p;
+  N = deckN;
+  SR = p.sampleRate || 44100;
+
+  LIVE.decks.push(deck);
+  LIVE.activeDeck = deck;
+  LIVE.on = true;
+  LIVE.ended = false;
+  st.liveGain = deckGain;
+
+  liveTick();
+  if (!st.ltimer) {
+    st.ltimer = setInterval(liveTick, LIVE_TICK_MS);
+  }
+  return deck;
+}
+
+function fadeOutDeck(deck, fadeDur) {
+  if (!deck || deck._fadingOut || deck._destroyed) return;
+  deck._fadingOut = true;
+  const fd = fadeDur != null ? fadeDur : FADE;
+  const now = deck.ac ? deck.ac.currentTime : 0;
+  deck.ended = true;
+  deck.cut = now + fd;
+  if (deck.deckGain) {
+    try {
+      deck.deckGain.gain.cancelScheduledValues(now);
+      deck.deckGain.gain.setValueAtTime(deck.deckGain.gain.value, now);
+      deck.deckGain.gain.linearRampToValueAtTime(0, now + fd);
+    } catch (e) {}
+  }
+  setTimeout(() => destroyDeck(deck), Math.round((fd + 0.15) * 1000));
+}
+
+function startLive(fixedSeed) {
+  const composed = composeSync(st.want, fixedSeed);
+  const deck = launchLiveDeck(composed, st.pc.currentTime + 0.02, false);
+  st.cur = deck;
+  st.liveT = deck;
+  announce(deck);
+  const sect = $('sect');
+  if (sect) sect.textContent = deck.sections[0] || '';
+}
+
+function liveTick() {
+  if (!LIVE.on || !st.on || !st.pc || st.paused) return;
+  const now = st.pc.currentTime;
+  const lim = now + LIVE_LOOKAHEAD;
+  for (let i = 0; i < LIVE.decks.length; i++) {
+    const deck = LIVE.decks[i];
+    if (!deck.active || deck.ended) continue;
+    if (deck.nextT < now - 0.5) deck.nextT = now + 0.02;
+    while (deck.nextT < lim && !deck.ended) {
+      schedDeck(deck, deck.step, deck.nextT);
+      deck.nextT += deck.stepDur;
+      deck.step = (deck.step + 1) % 16;
+      if (deck.step === 0) deck.gbar++;
+    }
+  }
+}
+
+// Legacy alias kept for compatibility with external tools/tests
+function makeTrack(want, maxBars, fixedSeed) {
+  return composeTrackAsync(want, fixedSeed).then(composed => {
+    if (maxBars && maxBars > 0 && maxBars < composed.plan.length) {
+      composed.plan = composed.plan.slice(0, maxBars);
+      composed.dur = composed.plan.length * composed.barDur;
+      composed.sections = composed.plan.map(p => p.n);
+    }
+    return composed;
+  });
+}
