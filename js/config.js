@@ -59,7 +59,8 @@ const KIT={
   'Hard':{drv:1,p:[['o','sine',5,1.05,.09,.34,1.3,1],['o','square',6,1,.05,.1,.25,1],['n','highpass',2500,.7,.015,.3]]},
   'Rumble':{p:K9.concat([['o','sine',1,.95,.2,.26,.5,1,.12]])},
   'Trance':{p:[['o','sine',4,1,.06,.26,1,1],['o','triangle',9,2.5,.02,.05,.5,1],['n','highpass',5000,.7,.01,.3]]},
-  'Psy':{p:[['o','sine',6,1,.035,.16,1.1,1],['n','highpass',4000,.7,.006,.2]]}},
+  'Psy':{p:[['o','sine',6,1,.035,.16,1.1,1],['n','highpass',4000,.7,.006,.2]]},
+  'Hardstyle':{drv:1,p:[['o','sine',7.5,1,.055,.38,1.35,1],['o','square',5.5,1.1,.08,.24,.45,1],['n','highpass',3200,.7,.014,.32]]}},
  clap:{
   'Clap 909':{rev:.24,p:[['c',1500,.16,1],['n','highpass',4200,.7,.09,.35,.001,0,.02]]},
   'Clap 808':{rev:.3,p:[['c',1100,.22,1]]},
@@ -148,7 +149,7 @@ const HOME = { roots: [0, 0, 0, 0], inv: [0, 0, 0, 0] };
 const EMPTY = { bi: 0, v: {}, pd: null, bass: null, lead: null, chordHit: null, pad: null, arp: null, gapFrom: 16 };
 const LEVEL = { kick: 1, clap: 0.58, hat: 0.26, ohat: 0.2, perc: 0.3, bass: 0.3, chords: 0.26, pad: 0.12, arp: 0.12, lead: 0.25 };
 const TRIM = {
-  "kick": { "808": 0.84, "909": 1.03, "House": 0.97, "Punch": 1.09, "Hard": 0.93, "Rumble": 0.93, "Trance": 1.07, "Psy": 1.19 },
+  "kick": { "808": 0.84, "909": 1.03, "House": 0.97, "Punch": 1.09, "Hard": 0.93, "Hardstyle": 0.90, "Rumble": 0.93, "Trance": 1.07, "Psy": 1.19 },
   "clap": { "Clap 909": 1.25, "Clap 808": 1.49, "Snare": 0.55, "Rim": 0.83, "Snap": 1.8, "Layered": 0.72 },
   "hat": { "808": 1.36, "909": 1.0, "Shaker": 0.85, "Tight": 0.85, "Tambourine": 1.0 },
   "ohat": { "808": 1.11, "909": 1.13, "Sizzle": 0.9, "Ride": 0.91 },

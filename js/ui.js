@@ -350,7 +350,7 @@ function initFamilyPills() {
   if (!famsContainer) return;
   famsContainer.innerHTML = '';
 
-  const families = ['House', 'Techno', 'Trance', 'Lo-fi'];
+  const families = ['House', 'Techno', 'Trance', 'Lo-fi', 'Synthwave', 'Ambient', 'Hard'];
   families.forEach(f => {
     const meta = FAMILY_META[f];
     const b = document.createElement('button');

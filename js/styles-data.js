@@ -23,6 +23,10 @@ const STYLES=[
  inst:{kick:['House','808','Punch'],clap:['Rim','Snap'],hat:['Tight','Shaker'],ohat:['Sizzle'],perc:['Clicks','Shakers','Woodblocks'],bass:['Sub'],chords:['Dub'],pad:['Noise','Warm','Drone'],arp:['Glass','Bell'],lead:['Bell','Pluck','Whistle']}},
 {fam:'Techno',name:'Melodic techno',sig:'A long melody over plucked chords and wide pads.',plan:'techno',bpm:[122,126],swing:[0,.06],modes:['natural minor','Dorian'],ext:[4,4],variety:[3,4],percN:[3,5],percSync:[3,6],bassN:[6,10],bassSync:[6,10],chordN:[1,3],chordSync:[2,6],leadN:[8,12],
  inst:{kick:['Punch','Rumble'],clap:['Clap 909','Layered'],hat:['Tight','Shaker','909'],ohat:['909','Sizzle'],perc:['Shakers','Toms','Tabla'],bass:['Saw','Reese','Pluck'],chords:['Pluck','Supersaw'],pad:['Strings','Choir','Glass','Warm'],arp:['Pluck','Bell','Glass','Pizzicato'],lead:['Saw','Bell','Pluck','Whistle']}},
+{fam:'Techno',name:'Microhouse',sig:'Sparse clicks, micro-percussion and a bouncy minimal groove.',plan:'techno',bpm:[122,126],swing:[.06,.14],modes:['natural minor','Dorian'],ext:[4,4],variety:[2,3],kickX:[0,1],hatN:[5,9],ohN:[1,3],percN:[5,8],percSync:[5,8],bassN:[4,7],bassSync:[5,8],chordN:[1,2],leadN:[2,4],arpN:[3,6],
+ inst:{kick:['Punch','808'],clap:['Rim','Snap'],hat:['Tight','Shaker'],ohat:['Sizzle','808'],perc:['Clicks','Woodblocks','Zaps'],bass:['Sub','Pluck','FM'],chords:['Dub','Pluck'],pad:['Warm','Noise'],arp:['Blip','Glass'],lead:['Pluck','Bell']}},
+{fam:'Techno',name:'Deep techno',sig:'Submerged chords, rolling sub bass and hypnotic dub textures.',plan:'techno',bpm:[120,126],swing:[0,.05],modes:['natural minor','Phrygian'],ext:[4,5],variety:[1,2],kickX:[0,0],hatN:[4,8],ohN:[2,3],percN:[3,5],bassN:[5,8],bassSync:[5,8],chordN:[1,3],chordSync:[4,8],leadN:[2,5],arpN:[4,8],
+ inst:{kick:['Rumble','Punch'],clap:['Clap 808','Rim'],hat:['Tight','808'],ohat:['Sizzle','909'],perc:['Toms','Clicks','Shakers'],bass:['Sub','Reese'],chords:['Dub','Stab'],pad:['Drone','Noise','Warm'],arp:['Glass','Bell'],lead:['Bell','Whistle','Pluck']}},
 {fam:'Trance',name:'Classic trance',sig:'A distorted sixteenth-note riff, an off-beat bass and snare-roll builds.',plan:'trance',bpm:[136,136],swing:[0,0],ext:[3,3],variety:[2,4],kickX:[0,0],clapX:[0,0],hatN:[8,14],ohN:[4,4],percN:[2,4],percSync:[3,6],bassModes:[[4,7,'off'],[12,10.5,'roll']],chordN:[6,10],chordSync:[2,6],leadN:[14,16],leadSync:[0,3],arpN:[10,16],arpPer:[3],riff:true,pump:1,
  inst:{kick:['Trance','909'],clap:['Clap 909','Layered'],hat:['909'],ohat:['909'],perc:['Shakers','808 kit'],bass:['Square','Saw'],chords:['Supersaw','Pluck'],pad:['Strings','Choir'],arp:['Blip','Pizzicato','Pluck'],lead:['Fuzz']}},
 {fam:'Trance',name:'Uplifting trance',sig:'Wide supersaw chords, a rolling bass and a soaring lead.',plan:'trance',bpm:[136,140],swing:[0,0],ext:[3,3],variety:[4,4],kickX:[0,0],clapX:[0,0],hatN:[8,12],ohN:[4,4],percN:[2,4],bassModes:[[12,10.5,'roll'],[4,7,'off']],chordN:[6,10],chordSync:[2,6],leadN:[3,6],leadSync:[1,5],padSeg:[1,8],arpN:[12,16],arpPer:[3,4],pump:1,
@@ -30,7 +34,23 @@ const STYLES=[
 {fam:'Trance',name:'Progressive trance',sig:'A steady groove, plucked melodies and long filter sweeps.',plan:'trance',bpm:[128,134],swing:[0,.03],modes:['natural minor','Dorian'],ext:[4,4],variety:[2,4],kickX:[0,0],percN:[3,5],bassModes:[[4,7,'off'],[12,10.5,'roll']],leadN:[6,10],padSeg:[1,2],arpN:[8,14],pump:1,
  inst:{kick:['Punch','Trance'],clap:['Clap 909','Layered'],hat:['Tight','Shaker','909'],ohat:['909','Sizzle'],perc:['Shakers','Tabla','Congas'],bass:['Pluck','Saw','Sub'],chords:['Pluck','Supersaw'],pad:['Strings','Glass','Warm'],arp:['Pluck','Glass','Bell'],lead:['Pluck','Saw','Bell']}},
 {fam:'Trance',name:'Psytrance',sig:'Very fast, with a galloping one-note bass and squelchy leads.',plan:'trance',bpm:[140,146],swing:[0,0],modes:['Phrygian','harmonic minor'],ext:[3,3],variety:[1,1],kickX:[0,0],clapX:[0,0],ohN:[4,4],bassModes:[[12,10.5,'roll']],root:[.95,1],chordN:[1,2],leadN:[10,16],leadSync:[0,4],riff:true,leadStep:.9,arpN:[8,14],arpPer:[3,4],
- inst:{kick:['Psy'],clap:['Snare','Clap 909'],hat:['Tight','909'],ohat:['909'],perc:['Zaps','Tabla','Toms'],bass:['Psy'],chords:['Stab'],pad:['Drone','Noise'],arp:['Acid','Blip','Glass'],lead:['Acid','Square']}}
+ inst:{kick:['Psy'],clap:['Snare','Clap 909'],hat:['Tight','909'],ohat:['909'],perc:['Zaps','Tabla','Toms'],bass:['Psy'],chords:['Stab'],pad:['Drone','Noise'],arp:['Acid','Blip','Glass'],lead:['Acid','Square']}},
+{fam:'Synthwave',name:'Synthwave',sig:'Retro 80s analog pads, gated snares and nostalgic leads.',plan:'house',bpm:[98,112],swing:[0,.04],modes:['natural minor','Dorian','major'],ext:[4,4],variety:[2,4],kickX:[0,1],hatN:[6,10],ohN:[2,4],percN:[2,4],bassN:[8,12],bassSync:[2,5],chordN:[2,4],leadN:[5,9],arpN:[8,14],
+ inst:{kick:['808','Punch'],clap:['Snare','Clap 808'],hat:['808','Tight'],ohat:['808','Sizzle'],perc:['Toms','808 kit'],bass:['Saw','FM','Square'],chords:['Supersaw','Piano','Pluck'],pad:['Strings','Warm','Choir'],arp:['Pluck','Blip','Bell'],lead:['Saw','Square','Whistle']}},
+{fam:'Synthwave',name:'Outrun',sig:'Driving 16th-note saw basslines, fast arpeggios and neon leads.',plan:'trance',bpm:[116,126],swing:[0,0],modes:['natural minor','harmonic minor'],ext:[3,4],variety:[2,3],kickX:[0,0],hatN:[8,12],ohN:[3,4],percN:[2,4],bassN:[12,16],bassSync:[0,3],chordN:[2,4],leadN:[6,10],arpN:[10,16],
+ inst:{kick:['Punch','909'],clap:['Snare','Layered'],hat:['Tight','909'],ohat:['909','Sizzle'],perc:['Toms','Zaps'],bass:['Saw','Reese','Square'],chords:['Supersaw','Stab'],pad:['Strings','Warm'],arp:['Blip','Pluck','Acid'],lead:['Supersaw','Saw','Fuzz']}},
+{fam:'Synthwave',name:'Vaporwave',sig:'Slowed-down dreamy Rhodes, lush choirs and hazy nostalgia.',plan:'lofi',bpm:[76,88],swing:[.08,.18],modes:['major','Mixolydian','Dorian'],ext:[4,5],variety:[3,4],kickX:[0,1],hatN:[4,7],ohN:[1,2],percN:[2,4],bassN:[4,6],bassSync:[4,7],chordN:[2,4],leadN:[3,6],arpN:[4,8],
+ inst:{kick:['808','House'],clap:['Clap 808','Snap'],hat:['Shaker','808'],ohat:['Sizzle','808'],perc:['Shakers','Woodblocks'],bass:['Sub','FM','Organ'],chords:['Rhodes','Organ','Piano'],pad:['Choir','Warm','Glass'],arp:['Bell','Glass','Marimba'],lead:['Whistle','Vox','Bell']}},
+{fam:'Ambient',name:'Ambient',sig:'Weightless pads, gentle bell arpeggios and zero beat pressure.',plan:'ambient',bpm:[68,80],swing:[0,.05],modes:['Dorian','major','Mixolydian'],ext:[4,5],variety:[3,4],kickX:[0,0],hatN:[0,2],ohN:[0,1],percN:[1,3],bassN:[2,4],bassSync:[2,5],chordN:[1,3],leadN:[2,5],arpN:[4,8],
+ inst:{kick:['808'],clap:['Snap'],hat:['Shaker'],ohat:['Sizzle'],perc:['Woodblocks','Shakers'],bass:['Sub','FM'],chords:['Rhodes','Dub','Pluck'],pad:['Warm','Glass','Strings'],arp:['Glass','Bell','Marimba'],lead:['Whistle','Bell','Vox']}},
+{fam:'Ambient',name:'Drone',sig:'Deep sub harmonics, evolving textures and meditative stillness.',plan:'ambient',bpm:[56,68],swing:[0,0],modes:['Phrygian','natural minor'],ext:[3,4],variety:[1,2],kickX:[0,0],hatN:[0,0],ohN:[0,0],percN:[1,2],bassN:[1,3],bassSync:[1,3],chordN:[1,2],leadN:[1,3],arpN:[2,4],
+ inst:{kick:['808'],clap:['Rim'],hat:['Tight'],ohat:['Sizzle'],perc:['Clicks'],bass:['Sub','Reese'],chords:['Dub'],pad:['Drone','Noise','Choir'],arp:['Glass','Bell'],lead:['Bell','Whistle']}},
+{fam:'Ambient',name:'Space ambient',sig:'Cosmic glass pads, echoing chimes and drifting celestial melodies.',plan:'ambient',bpm:[72,84],swing:[0,0],modes:['Dorian','natural minor','Mixolydian'],ext:[4,5],variety:[2,4],kickX:[0,0],hatN:[0,2],ohN:[0,1],percN:[1,3],bassN:[2,4],bassSync:[2,5],chordN:[2,3],leadN:[3,6],arpN:[6,10],
+ inst:{kick:['808'],clap:['Snap'],hat:['Shaker'],ohat:['Sizzle'],perc:['Clicks','Woodblocks'],bass:['Sub','FM'],chords:['Dub','Rhodes'],pad:['Glass','Choir','Strings'],arp:['Glass','Bell','Pizzicato'],lead:['Bell','Whistle','Pluck']}},
+{fam:'Hard',name:'Hardstyle',sig:'Pounding distorted kicks, reverse basslines and euphoric supersaw anthems.',plan:'trance',bpm:[148,152],swing:[0,0],modes:['natural minor','harmonic minor','Phrygian'],ext:[3,3],variety:[2,4],kickX:[0,0],clapX:[0,0],hatN:[6,10],ohN:[4,4],percN:[2,4],bassModes:[[4,7,'off'],[12,10.5,'roll']],chordN:[4,8],chordSync:[2,5],leadN:[8,14],arpN:[10,16],pump:1,
+ inst:{kick:['Hardstyle','Hard'],clap:['Snare','Layered'],hat:['909','Tight'],ohat:['909','Ride'],perc:['Toms','Zaps'],bass:['Reese','Saw','Psy'],chords:['Supersaw','Stab'],pad:['Strings','Choir'],arp:['Blip','Pluck','Acid'],lead:['Supersaw','Fuzz','Acid']}},
+{fam:'Hard',name:'Schranz / Hardtech',sig:'Relentless industrial 150+ BPM pressure, metallic percussion and rave stabs.',plan:'techno',bpm:[148,156],swing:[0,0],modes:['Phrygian','harmonic minor'],ext:[3,3],variety:[1,2],kickX:[0,2],hatN:[8,14],ohN:[4,4],percN:[4,7],percSync:[4,8],bassN:[12,16],bassSync:[8,12],chordN:[1,3],leadN:[4,8],arpN:[8,14],
+ inst:{kick:['Hard','Hardstyle','Rumble'],clap:['Snare','Layered'],hat:['909','Tight'],ohat:['Ride','909'],perc:['Zaps','Clicks','Toms'],bass:['Reese','Acid','Saw'],chords:['Stab'],pad:['Noise','Drone'],arp:['Acid','Blip'],lead:['Acid','Fuzz','Square']}}
 ].map(s=>Object.assign({},DEF,s));
 
 function makeGenome(seed,want){
@@ -287,6 +307,24 @@ const FAMILY_META = {
     cover: "assets/covers/lofi.jpg",
     tagline: "Dusty vinyl, warm Rhodes & cozy study vibes",
     color: "#34d399"
+  },
+  Synthwave: {
+    icon: "wave",
+    cover: "assets/covers/trance.jpg",
+    tagline: "Retro 80s analog synths, gated snares & neon arps",
+    color: "#f43f5e"
+  },
+  Ambient: {
+    icon: "wind",
+    cover: "assets/covers/lofi.jpg",
+    tagline: "Weightless drones, cosmic pads & meditative space",
+    color: "#38bdf8"
+  },
+  Hard: {
+    icon: "bolt",
+    cover: "assets/covers/techno.jpg",
+    tagline: "Distorted kicks, 150 BPM pressure & rave anthems",
+    color: "#ef4444"
   }
 };
 

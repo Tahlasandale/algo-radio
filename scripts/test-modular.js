@@ -249,11 +249,11 @@ for (const mod of modules) {
 console.log('\n--- TEST 4: Verify Unique Styles & 4-Bar Lead Pattern Fix ---');
 const styleCount = vm.runInContext('STYLES.length', context);
 const lofiCount = vm.runInContext("STYLES.filter(s => s.fam === 'Lo-fi').length", context);
-if (styleCount !== 17 || lofiCount !== 3) {
-  console.error(`✗ Expected 17 unique styles (3 Lo-fi), got ${styleCount} total (${lofiCount} Lo-fi)!`);
+if (styleCount !== 27 || lofiCount !== 3) {
+  console.error(`✗ Expected 27 unique styles (3 Lo-fi), got ${styleCount} total (${lofiCount} Lo-fi)!`);
   process.exit(1);
 }
-console.log(`✓ Exact 17 unique styles verified (${lofiCount} Lo-fi, 0 duplicates)`);
+console.log(`✓ Exact 27 unique styles verified (${lofiCount} Lo-fi, 0 duplicates)`);
 
 const leadCheck = vm.runInContext(`(() => {
   const P = { lead: Array.from({ length: 32 }, (_, i) => i % 4 === 0 ? 1 : -1), chords: { hit: Array(16).fill(0) } };

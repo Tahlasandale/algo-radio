@@ -3,7 +3,13 @@
  */
 // ---- arrangement: section plans ----
 function makePlan(G){const all=IDS.slice(),noLead=all.filter(x=>x!=='lead'),late=G.lateLead;
-  const secs=G.plan==='lofi'?[
+  const secs=G.plan==='ambient'?[
+    {n:'Drift',len:4,on:['pad'],lp:[900,2400]},
+    {n:'Horizon',len:6,on:['pad','chords','arp'],lp:[2400,4800]},
+    {n:'Deep',len:8,on:['pad','chords','arp','bass','lead'],add:{4:['perc']},lp:[4800,6200]},
+    {n:'Shimmer',len:6,on:['pad','chords','arp','lead'],lp:[6200,3200]},
+    {n:'Fade',len:4,on:['pad','chords'],lp:[3200,1100]}]
+  :G.plan==='lofi'?[
     {n:'Intro',len:4,on:['chords','pad'],lp:[1400,3400]},
     {n:'Groove',len:8,on:['chords','pad','kick','clap','hat','bass'],add:{4:['perc']},lp:[3400,3400]},
     {n:'Loop',len:8,on:['chords','pad','kick','clap','hat','bass','perc','arp'],add:{4:['lead']},lp:[3600,3600]},

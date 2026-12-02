@@ -583,7 +583,7 @@ function onBarDeck(deck, t0) {
   if (pb.lp[1] !== pb.lp[0]) deck.N.mlp.frequency.exponentialRampToValueAtTime(pb.lp[1], t0 + bd - 0.005);
   deck.N.dhp.frequency.setValueAtTime(pb.hp[0], t0);
   if (pb.hp[1] !== pb.hp[0]) deck.N.dhp.frequency.exponentialRampToValueAtTime(pb.hp[1], t0 + bd - 0.005);
-  if (deck.G.plan === 'lofi') return;
+  if (deck.G.plan === 'lofi' || deck.G.plan === 'ambient') return;
   if (pb.first) {
     if (pb.drop) { impactDeck(deck, t0); crashDeck(deck, t0, 0.2); }
     else if (pb.n === 'Break') { downliftDeck(deck, t0, bd * 2); crashDeck(deck, t0, 0.12); }
