@@ -78,12 +78,25 @@ const KICK = [
   { n: "Room to ring", w: 1.5, why: "No kicks back to back.", f: p => { let b = 0; for (let i = 0; i < 16; i++) if (p[i] && p[(i + 1) % 16]) b++; return b ? 0 : 1; } }
 ];
 const FIFTHS = { n: "Falling fifths", w: 2.5, why: "Roots that fall a fifth (two-five-one) are the jazz sound.", f: p => { let k = 0; for (let i = 0; i < 4; i++) if (((p.roots[(i + 1) % 4] - p.roots[i]) + 7) % 7 === 3) k++; return k / 4; } };
+const PEDAL_BASS = { n: "Pedal tone", w: 3.5, why: "A steady root drone on beat 1 anchors the harmonic space.", f: p => (p[0] >= 0 ? 1 : 0) * near(cnt(bin(p)), 2, 2) };
+const OUTRUN_DRIVE = { n: "Driving 8th/16th pulse", w: 3, why: "A relentless eighth or sixteenth note pulse drives the Outrun groove.", f: p => { let e = 0; for (let i = 0; i < 16; i += 2) if (p[i] >= 0) e++; return e / 8; } };
+const HARD_FOUR = { n: "Strict four-on-the-floor", w: 5, why: "Hardstyle and Schranz require locked quarter-note kicks with zero clutter.", f: p => (p[0] && p[4] && p[8] && p[12] && cnt(p) === 4) ? 1 : 0 };
+
 const _rulesOf = rulesOf;
 rulesOf = function(L, pass, G) {
   const b = _rulesOf(L, pass, G);
-  if (!G || G.fam !== "Lo-fi") return b;
-  if (L.id === "kick") return KICK;
-  if (L.id === "chords" && pass === 1) return b.concat([FIFTHS]);
+  if (!G) return b;
+  if (G.fam === "Lo-fi") {
+    if (L.id === "kick") return KICK;
+    if (L.id === "chords" && pass === 1) return b.concat([FIFTHS]);
+  } else if (G.fam === "Ambient") {
+    if (L.id === "bass") return b.concat([PEDAL_BASS]);
+  } else if (G.fam === "Synthwave") {
+    if (L.id === "bass" && G.style !== "Vaporwave") return b.concat([OUTRUN_DRIVE]);
+    if (L.id === "chords" && G.style === "Vaporwave" && pass === 1) return b.concat([FIFTHS]);
+  } else if (G.fam === "Hard") {
+    if (L.id === "kick") return [HARD_FOUR];
+  }
   return b;
 };
 const _mg = makeGenome;

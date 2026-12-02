@@ -166,8 +166,9 @@ function buildAudioGraph(audioCtx, destNode) {
   });
 
   g.kickSh = audioCtx.createWaveShaper(); g.kickSh.curve = tanhCurve(2.2); g.kickSh.connect(g.bus.kick);
-  g.hard = audioCtx.createWaveShaper(); g.hard.curve = tanhCurve(6);
-  const hg = gain(audioCtx, 0.8); g.hard.connect(hg); hg.connect(g.bus.kick);
+  g.hard = audioCtx.createWaveShaper(); g.hard.curve = tanhCurve(7);
+  const hardLp = filt(audioCtx, 'lowpass', 3200, 2.8);
+  const hg = gain(audioCtx, 0.78); g.hard.connect(hardLp); hardLp.connect(hg); hg.connect(g.bus.kick);
   g.bassSh = audioCtx.createWaveShaper(); g.bassSh.curve = tanhCurve(1.6); g.bassSh.connect(g.bus.bass);
   g.curve3 = tanhCurve(3);
   g.organ = shared.organ;
